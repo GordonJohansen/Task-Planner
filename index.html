@@ -1755,6 +1755,28 @@ body.density-comfortable .checklist-item { margin-bottom: 9px; }
 .chk-ed-mode-btn + .chk-ed-mode-btn { border-left: 1px solid var(--border); }
 .chk-ed-mode-btn.active { background: var(--navy); color: #fff; }
 .chk-form-body { display: flex; flex-direction: column; gap: 10px; }
+/* v1.46 — starter lists */
+.chk-starter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: #fffaf0; border: 1px solid #e3cf8f; border-radius: 9px; padding: 8px 10px; margin: 0 0 10px; }
+.chk-starter .cs-lead { font-size: 13px; font-weight: 700; color: var(--navy); margin-right: 4px; }
+.cs-pick { border: 1px solid #d9c27a; background: #fff; color: var(--navy); font-family: inherit; font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 14px; cursor: pointer; }
+.cs-pick:hover, .cs-pick:focus-visible { background: var(--navy); border-color: var(--navy); color: #fff; outline: none; }
+.chk-starter .cs-x { margin-left: auto; border: none; background: transparent; color: #a7b1be; font-size: 16px; cursor: pointer; padding: 0 4px; }
+.chk-starter .cs-x:hover { color: #b5483a; }
+#chk-starter-modal { z-index: 4700; align-items: flex-start; padding-top: 5vh; }
+#chk-starter-modal .modal { max-width: 620px; width: 94%; max-height: 88vh; display: flex; flex-direction: column; border-top: 4px solid var(--gold); }
+#chk-starter-modal .cs-body { overflow-y: auto; flex: 1 1 auto; min-height: 0; padding-right: 4px; }
+.cs-sub { font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
+.cs-body > .cs-sub:first-child { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 13px; }
+.cs-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.cs-sec { border: 1px solid var(--border); border-radius: 9px; margin-bottom: 8px; overflow: hidden; }
+.cs-sec-head { display: flex; gap: 8px; align-items: center; background: var(--sky-light); padding: 6px 10px; font-weight: 700; font-size: 13px; color: var(--navy); cursor: pointer; }
+.cs-item { display: flex; gap: 8px; align-items: flex-start; padding: 4px 10px 4px 28px; font-size: 13px; color: var(--ink); cursor: pointer; line-height: 1.4; }
+.cs-item input, .cs-sec-head input { margin-top: 2px; flex-shrink: 0; }
+.cs-item:hover { background: var(--cream); }
+.cs-item.dup { color: var(--muted); }
+.cs-item em { font-size: 11.5px; color: #8a6d1d; font-style: normal; }
+.cs-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 10px; margin-top: 8px; }
+.cs-foot .cs-count { margin-right: auto; font-size: 12.5px; color: var(--muted); }
 /* v1.45 — ＋ Add on every checklist section heading, with suggestions */
 .chk-ed-addhere { border: 1px solid var(--border); background: #fff; color: var(--navy); font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 6px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
 .chk-ed-addhere:hover, .chk-ed-addhere:focus-visible { background: var(--navy); border-color: var(--navy); color: #fff; outline: none; }
@@ -3603,7 +3625,7 @@ textarea.sbf-input { resize: vertical; line-height: 1.45; }
     </div>
     <div id="chk-edit-wrap" class="chk-edit-wrap" style="display:none;">
       <div class="chk-edit-head">
-        <input type="text" id="chk-edit-name" class="chk-edit-name" placeholder="Template name, e.g. Camper trip">
+        <input type="text" id="chk-edit-name" class="chk-edit-name" placeholder="Template name, e.g. Clean bathroom or Flying holiday" oninput="clearTimeout(window._csT); window._csT = setTimeout(chkStarterStrip, 250)">
         <input type="text" id="chk-edit-cat" class="chk-edit-cat" placeholder="Category (optional)" list="chk-cat-list" autocomplete="off">
         <datalist id="chk-cat-list"></datalist>
         <span id="chk-edit-count" class="chk-edit-count"></span>
@@ -3614,7 +3636,9 @@ textarea.sbf-input { resize: vertical; line-height: 1.45; }
           <button type="button" class="chk-ed-mode-btn" id="chk-mode-text" onclick="chkEdSetMode('text')">Text</button>
         </span>
         <span class="chk-edit-hint" style="margin:0;flex:1;">Sections collapse — click ▾ to fold one away. <strong>＋ Add</strong> on a heading adds steps there, with suggestions.</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="chkOpenStarterPicker()" title="Start from, or add, a ready-made list">💡 Starter lists</button>
       </div>
+      <div id="chk-starter" class="chk-starter" style="display:none;"></div>
       <div id="chk-form-body" class="chk-form-body"></div>
       <textarea id="chk-edit-body" class="chk-edit-body" spellcheck="false" style="display:none;" oninput="chkEditCount()"></textarea>
       <p class="chk-edit-hint" id="chk-text-hint" style="display:none;">One step per line. <strong>#</strong> starts a section · <strong>-</strong> makes a sub-step of the line above · <strong>&gt;</strong> adds a note (guidance, not a tick-box).</p>
@@ -28766,21 +28790,15 @@ function chkNewTemplate() {
   nameEl.value = '';
   const catEl = document.getElementById('chk-edit-cat');
   if (catEl) catEl.value = document.getElementById('chk-cat-filter')?.value || '';
-  _chkEdSections = [
-    { title: 'Hardware', items: [
-      { t: 'check tyre pressures', note: 'cold readings only — gauge is in the glovebox',
-        subs: [{ t: 'all four road tyres', note: '' }, { t: 'the spare', note: '' }] },
-      { t: 'check gas bottle', note: '', subs: [] }
-    ]},
-    { title: 'Supplies', items: [
-      { t: 'bedding', note: '', subs: [] }, { t: 'towels', note: '', subs: [] }
-    ]}
-  ];
+  // v1.46: starts empty. Typing a name offers a ready-made starter list.
+  _chkEdSections = [];
+  _chkStarterSkip = '';
   bodyEl.value = chkSectionsToText(_chkEdSections);
   _chkEdMode = 'form';
   chkEdSetMode('form');
   w.style.display = 'block';
   chkEditCount();
+  chkStarterStrip();
   nameEl.focus();
 }
 function chkEditTemplate(id) {
@@ -28796,9 +28814,11 @@ function chkEditTemplate(id) {
   w.style.display = 'block';
   _chkEdMode = 'form';
   chkEdSetMode('form');
+  chkStarterStrip();
 }
 function chkCancelEdit() {
   _chkEditingId = null;
+  try { chkCloseStarter(); const st = document.getElementById('chk-starter'); if (st) { st.style.display = 'none'; st.innerHTML = ''; } } catch (_) {}
   const w = document.getElementById('chk-edit-wrap');
   if (w) w.style.display = 'none';
 }
@@ -29027,6 +29047,7 @@ function chkEdSetMode(mode) {
   document.getElementById('chk-mode-text').classList.toggle('active', !isForm);
   if (isForm) chkEdRender();
   chkEditCount();
+  try { chkStarterStrip(); } catch (_) {}
 }
 /* Current content regardless of which view is showing. */
 function chkEdCurrentSections() {
@@ -29039,6 +29060,7 @@ function chkEdRender() {
   if (!host) return;
   if (!_chkEdSections.length) {
     host.innerHTML = '<div class="chk-ed-empty">Nothing here yet — add a section, or add steps directly.</div>' +
+      '<div class="chk-ed-empty" style="padding-top:0">Or type a name above — “Clean bathroom”, “Flying holiday”, “Fall yard work” — for a ready-made list, or use 💡 Starter lists.</div>' +
       '<div class="chk-ed-foot"><button type="button" class="chk-ed-add" onclick="chkEdAddSection()">+ Section</button>' +
       '<button type="button" class="chk-ed-add" onclick="chkEdAddStep(-1)">+ Step</button></div>';
     return;
@@ -29234,12 +29256,253 @@ function chkSuggestFor(si) {
     if (t.id === _chkEditingId || !sameKind(t)) return;
     (t.sections || []).forEach(s => { if (_jlNorm(s.title || '') === _jlNorm(title)) (s.items || []).forEach(it => offer(it.t || '', t.name)); });
   });
-  // 2) the published-checklist library, for trip templates only
+  // 2) a starter list that matches the template's name, same-named section
+  chkStartersFor(name).forEach(st => _chkStarterSections(st).forEach(s => {
+    if (_jlNorm(s.title) === _jlNorm(title)) s.items.forEach(it => offer(it.t, 'library'));
+  }));
+  // 3) the published-checklist library, for trip templates only
   if (trip) {
     const lib = CHK_LIBRARY.find(L => L.sec.test(title));
     if (lib) lib.items.forEach(t => offer(t, 'library'));
   }
   return out;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   v1.46 — STARTER LISTS FROM THE TEMPLATE'S NAME
+   Type a name for a new checklist ("Clean bathroom", "Flying holiday",
+   "Fall yard work") and the editor offers a ready-made list to start from:
+   preview it, untick what you don't want, and use the rest. The lists were
+   compiled from published checklists (Molly Maid, Better Homes & Gardens,
+   Apartment Therapy, Qantas, American Express, Saily, U-Haul, Home Depot,
+   Camping World, KOA, The City of Calgary's seasonal yard and water guides,
+   Rain Bird and others). The ＋ Add suggestions also draw on them, section
+   by section, once the list exists. Nothing is looked up online.
+   ══════════════════════════════════════════════════════════════════════ */
+const _CHK_HOUSE_LEAVE = ['stop the mail and deliveries', 'set the thermostat', 'take out the garbage', 'empty the fridge of anything that will spoil', 'water the plants', 'unplug small appliances', 'set lights on timers', 'lock doors and windows', 'leave the itinerary with someone'];
+const CHK_STARTERS = [
+  { id: 'bath', group: 'Cleaning', name: 'Bathroom cleaning', w: 50, match: /\b(bath(room)?s?|washrooms?|toilets?|restrooms?|ensuite|powder room)\b/i, sections: [
+    ['Supplies', ['toilet bowl cleaner', 'all-purpose bathroom cleaner', 'glass cleaner', 'microfibre cloths', 'non-scratch sponge and scrub brush', 'toilet brush', 'rubber gloves', 'mop or vacuum']],
+    ['Prep', ['open a window or run the fan', 'clear counters, shelves and ledges', 'take out rugs, towels and bath mats', 'dust and remove hair before wet cleaning (light, vents, cabinet tops)']],
+    ['Spray and let it soak', ['spray tub, shower and sink and leave it to work', 'put cleaner in the toilet bowl and leave it']],
+    ['Clean, top to bottom', ['mirror and glass', 'counters and sink', 'taps and handles', 'shower walls, tub and doors', 'toilet: bowl, seat, base and behind', 'cabinet fronts, door handles and light switches', 'empty and wipe the garbage bin']],
+    ['Floor', ['sweep or vacuum', 'mop, including corners and behind the toilet', 'wipe baseboards']],
+    ['Finish', ['hang clean towels and bath mat', 'restock toilet paper, soap and tissues', 'put everything back']],
+    ['Monthly deep clean', ['wash the shower curtain and liner', 'scrub the grout', 'clear the drains', 'sort cabinets and toss expired products', 'clean the exhaust fan cover', 'wash the toothbrush holder and soap dish']] ] },
+  { id: 'kitchen', group: 'Cleaning', name: 'Kitchen cleaning', w: 50, match: /\bkitchens?\b/i, sections: [
+    ['Prep', ['empty and reload the dishwasher', 'wash anything left in the sink', 'clear the counters']],
+    ['Surfaces', ['wipe counters and backsplash', 'clean the stovetop and knobs', 'wipe appliance fronts and handles', 'clean inside the microwave', 'empty toaster crumbs and wipe small appliances', 'wipe cabinet fronts and handles']],
+    ['Sink', ['scrub the sink and taps', 'clean the drain', 'replace the sponge or dish cloth']],
+    ['Floor', ['sweep', 'mop']],
+    ['Finish', ['empty garbage, recycling and compost', 'wipe the bins', 'hang fresh dish towels']],
+    ['Monthly', ['clear out the fridge and toss old food', 'wipe fridge shelves and drawers', 'clean the oven', 'descale the kettle and coffee maker', 'clean the range hood filter', 'clean the dishwasher filter', 'wipe inside cabinets and drawers']] ] },
+  { id: 'spring', group: 'Cleaning', name: 'Spring cleaning', w: 60, match: /\bspring[ -]?clean/i, sections: [
+    ['Windows and walls', ['wash windows inside and out', 'clean window tracks and screens', 'wash walls and baseboards', 'wipe doors and door frames']],
+    ['High and low', ['dust ceiling fans and light fixtures', 'vacuum vents and replace the furnace filter', 'vacuum under and behind furniture', 'clean behind the fridge and stove']],
+    ['Fabrics', ['wash curtains and clean blinds', 'shampoo carpets and rugs', 'rotate or flip mattresses', 'wash pillows and duvets', 'vacuum and spot-clean upholstery']],
+    ['Kitchen and bathrooms', ['clean the oven', 'defrost and clean the freezer', 'clear out the pantry', 'deep clean the grout', 'replace the shower liner', 'sort the medicine cabinet and return expired medicines to a pharmacy']],
+    ['Declutter', ['go through closets and bag donations', 'swap winter clothes for summer', 'tidy the garage and storage']],
+    ['Safety', ['test smoke and CO alarms and change batteries', 'check the fire extinguisher', 'check the first-aid kit']] ] },
+  { id: 'house', group: 'Cleaning', name: 'Whole house cleaning', w: 20, match: /\b(clean(ing)?|tidy|housework|chores)\b/i, sections: [
+    ['Start', ['declutter each room', 'gather laundry', 'strip the beds']],
+    ['Every room', ['dust top to bottom: fans, lights, shelves', 'wipe light switches and door handles', 'clean mirrors and glass', 'vacuum carpets and rugs', 'mop hard floors', 'empty the garbage']],
+    ['Bedrooms', ['put on clean sheets', 'put clothes away', 'dust nightstands and dressers']],
+    ['Living areas', ['straighten cushions and vacuum the sofa', 'dust electronics and the TV screen', 'clear surfaces']],
+    ['Bathrooms', ['clean toilets, sinks and showers', 'put out fresh towels', 'restock toilet paper']],
+    ['Kitchen', ['wipe counters and stovetop', 'wipe appliance fronts', 'clean the sink', 'sweep and mop the floor']],
+    ['Finish', ['start the laundry', 'take out garbage and recycling']] ] },
+  { id: 'fly', group: 'Travel', name: 'Flying holiday', w: 40, match: /\b(fly(ing)?|flights?|plane|air ?travel|airport|abroad|overseas|international|holidays?|vacations?|cruise)\b/i, sections: [
+    ['Weeks before', ['check the passport is valid well past the return date', 'check visa and entry requirements', 'buy travel insurance (check it covers medical abroad)', 'tell the bank and credit cards about the trip', 'sort out a phone roaming plan or eSIM', 'book airport parking or a ride', 'check the baggage allowance', 'arrange a pet or house sitter', 'check whether any vaccinations are needed']],
+    ['Documents and money', ['passports', 'boarding passes', 'travel insurance details', 'hotel and car rental confirmations', 'driver’s licence', 'copies of documents kept separately', 'some local currency', 'credit and debit cards']],
+    ['Carry-on', ['phone and chargers', 'medications in original containers', 'liquids bag (100 ml containers)', 'headphones', 'empty water bottle to fill after security', 'glasses and sunglasses', 'a change of clothes', 'house and car keys for the return', 'snacks', 'pen for arrival forms']],
+    ['Checked bag', ['clothes for the weather', 'shoes', 'toiletries', 'swimsuit', 'plug adapter', 'laundry bag', 'luggage tags with contact details']],
+    ['House before leaving', _CHK_HOUSE_LEAVE],
+    ['Travel day', ['check in online', 'check the flight status', 'weigh the bags', 'leave to arrive 2 hours early, 3 for international']] ] },
+  { id: 'road', group: 'Travel', name: 'Road trip', w: 45, match: /\b(road ?trip|drive|driving|car trip)\b/i, sections: [
+    ['Vehicle', ['check oil and fluids', 'check tires, including the spare', 'check wipers and washer fluid', 'check lights', 'check roadside assistance is active', 'registration and insurance in the car']],
+    ['Route', ['plan the route and stops', 'book places to stay', 'download offline maps', 'check road conditions and weather']],
+    ['In the car', ['snacks and water', 'phone chargers and car charger', 'first-aid kit', 'winter emergency kit: blanket, flashlight, jumper cables', 'music, audiobooks or podcasts', 'sunglasses', 'garbage bags and wipes', 'travel pillows']],
+    ['House before leaving', _CHK_HOUSE_LEAVE] ] },
+  { id: 'camp', group: 'Travel', name: 'Camping or RV trip', w: 45, match: /\b(camp\w*|rv|trailer|motor ?home|caravan|5th wheel|fifth wheel|tent)\b/i, fromLib: [['Pre-trip checks', 0], ['Documents and planning', 8], ['Hookups', 1], ['Kitchen and supplies', 2], ['Bedding and clothing', 3], ['Safety', 4], ['Campsite', 5], ['Arrival set-up', 7], ['Departure', 6]] },
+  { id: 'cottage', group: 'Travel', name: 'Cottage or cabin weekend', w: 50, match: /\b(cottage|cabin|lake ?house|chalet|lodge)\b/i, sections: [
+    ['Before', ['check the weather', 'plan meals and shop', 'check what bedding and towels are supplied', 'get directions and the door code or key']],
+    ['Pack', ['bedding and towels if not supplied', 'clothes for the weather', 'swimsuits', 'insect repellent and sunscreen', 'flashlights', 'games, cards and books', 'firewood bought locally', 'cooler and ice']],
+    ['Arrival', ['turn on water and power', 'check for leaks and pests', 'light the pilot or turn on the propane', 'put food away']],
+    ['Leaving', ['strip the beds and start the laundry', 'clean the kitchen and bathroom', 'take out garbage and recycling', 'empty the fridge', 'turn off water, power or propane as required', 'close and lock windows and doors']] ] },
+  { id: 'biz', group: 'Travel', name: 'Business trip', w: 55, match: /\b(business trip|work trip|conference|trade ?show|convention|sales trip)\b/i, sections: [
+    ['Before', ['book flights and hotel', 'check the expense policy', 'confirm meetings and add them to the calendar', 'set the out-of-office reply', 'arrange cover for the store']],
+    ['Work kit', ['laptop and charger', 'presentation and files backed up', 'business cards', 'notebook and pens', 'company credit card', 'envelope for receipts']],
+    ['Personal', ['ID or passport', 'phone and charger', 'business clothes', 'comfortable shoes', 'toiletries', 'medications']],
+    ['After', ['submit expenses and receipts', 'send follow-up emails', 'share notes with the team']] ] },
+  { id: 'move', group: 'Home', name: 'Moving house', w: 50, match: /\b(mov(e|ing)( house| home| out| in)?|relocat\w*)\b/i, sections: [
+    ['8 weeks before', ['set a moving budget', 'get mover quotes or book a truck', 'start an inventory of belongings', 'declutter: sell, donate or toss', 'start a folder for moving paperwork']],
+    ['4 to 6 weeks before', ['get boxes, tape, markers and bubble wrap', 'pack things you don’t use often', 'label every box with its room', 'set up Canada Post mail forwarding', 'update the address with the bank, CRA, insurance, employer and registries', 'transfer medical, dental and vet records']],
+    ['2 weeks before', ['book power, gas and internet to stop and start', 'confirm the movers or truck', 'arrange child and pet care for moving day', 'service the car if driving far', 'use up food in the freezer']],
+    ['Last week', ['pack an essentials box: toilet paper, chargers, tools, bedding, kettle, medications', 'defrost the fridge and freezer', 'gather all keys', 'clean as rooms empty']],
+    ['Moving day', ['take meter readings', 'check closets, attic, basement and garage are empty', 'check the inventory as things load', 'hand over keys']],
+    ['New home', ['change the locks', 'test smoke and CO alarms', 'unpack the essentials box first', 'find the water shut-off and electrical panel']] ] },
+  { id: 'party', group: 'Home', name: 'Hosting a party or dinner', w: 45, match: /\b(party|parties|dinner|hosting|host|guests|gathering|bbq|barbecue|potluck|thanksgiving|christmas|birthday|celebration)\b/i, sections: [
+    ['Plan', ['guest list', 'date and invitations', 'menu, with dietary needs checked', 'drinks', 'shopping list']],
+    ['Day before', ['clean the house and guest bathroom', 'make ahead what can be made ahead', 'chill drinks and buy ice', 'set the table', 'make a music playlist']],
+    ['Day of', ['finish cooking', 'set up a drinks station', 'put out garbage and recycling bins', 'clear a spot for coats', 'light candles']],
+    ['After', ['clean up', 'pack up leftovers', 'return borrowed dishes', 'send thank-yous']] ] },
+  { id: 'winrv', group: 'Home', name: 'Winterizing the camper', w: 80, match: /\b(winteri[sz]\w*|put away|storage|store)\b.*\b(camper|rv|trailer|motor ?home|5th wheel)\b|\b(camper|rv|trailer|motor ?home)\b.*\b(winter\w*|storage)\b/i, sections: [
+    ['Before you start', ['read the owner’s manual for unit-specific steps', 'buy RV antifreeze (several jugs)', 'check for a water heater bypass kit', 'gather tools: pliers, screwdriver, wrench']],
+    ['Water system', ['drain the fresh, grey and black tanks', 'flush the black tank', 'turn off the water heater and let it cool, then drain it', 'bypass the water heater', 'open the low-point drains', 'remove or bypass water filters', 'pump antifreeze until pink shows at every tap, hot and cold', 'run antifreeze through the shower and toilet', 'pour antifreeze into each P-trap', 'close all taps']],
+    ['Inside', ['remove all food', 'clean thoroughly', 'prop the fridge and freezer doors open', 'take out valuables and electronics', 'put out moisture absorbers', 'block pest entry points', 'turn off the main breaker']],
+    ['Outside', ['wash and wax', 'inspect the roof and seals', 'turn off propane at the bottles', 'remove the battery or keep it on a maintainer', 'wash out the sewer hose', 'set tire pressure and cover the tires', 'cover it or park it under a roof']] ] },
+  { id: 'sitter', group: 'Home', name: 'House sitter instructions', w: 60, match: /\b(house ?sit\w*|pet ?sit\w*|sitter|while (we|i).?re away|away instructions)\b/i, sections: [
+    ['Contacts', ['our phone numbers and where we’ll be', 'emergency contact nearby', 'neighbour', 'vet', 'plumber and electrician']],
+    ['House', ['keys and how to arm and disarm the alarm', 'garbage and recycling days', 'thermostat settings', 'where the water shut-off is', 'where the electrical panel is', 'Wi-Fi name and password']],
+    ['Pets', ['feeding times and amounts', 'medications', 'walks and outside time', 'what to do if a pet is unwell']],
+    ['Plants and mail', ['which plants to water and how often', 'bring in mail and packages']],
+    ['Before we leave', ['stock pet food and supplies', 'clean sheets on the guest bed', 'leave a printed copy of this list']] ] },
+  { id: 'yard-spring', group: 'Yard', name: 'Spring yard work', w: 70, season: /\bspring\b/i, match: /\b(yard|lawn|garden\w*|landscap\w*|grounds)\b/i, sections: [
+    ['Clean-up', ['rake leaves and winter debris', 'pick up sticks and litter', 'prune dead or damaged branches', 'cut back last year’s perennials', 'pull early weeds']],
+    ['Lawn', ['dethatch or power rake', 'aerate', 'overseed bare patches', 'top-dress with compost', 'first mow, with the mower set to 3 inches']],
+    ['Equipment and water', ['service the mower and sharpen the blade', 'check and repair hoses and watering cans', 'start up the irrigation and check for leaks and misaligned heads', 'set watering to the assigned days', 'set up the rain barrel']],
+    ['Beds', ['add mulch to garden beds', 'plan what to plant (check the YardSmart plant list)', 'plant once frost risk has passed']] ] },
+  { id: 'yard-summer', group: 'Yard', name: 'Summer yard work', w: 70, season: /\bsummer\b/i, match: /\b(yard|lawn|garden\w*|landscap\w*|grounds)\b/i, sections: [
+    ['Lawn', ['mow weekly, with the mower set high', 'water deeply in the early morning on watering days', 'edge the lawn', 'spot-treat weeds']],
+    ['Beds and plants', ['weed the beds', 'deadhead flowers', 'top up mulch', 'harvest the vegetables', 'watch for pests']],
+    ['Trees and shrubs', ['trim hedges', 'water young trees in dry spells']],
+    ['Equipment', ['check the irrigation for leaks', 'clean the mower deck']] ] },
+  { id: 'yard-fall', group: 'Yard', name: 'Fall yard work', w: 70, season: /\b(fall|autumn)\b/i, match: /\b(yard|lawn|garden\w*|landscap\w*|grounds)\b/i, sections: [
+    ['Leaves and lawn', ['rake leaves into the green cart or compost', 'last mow of the year', 'aerate and overseed', 'apply fall fertilizer']],
+    ['Water', ['stop watering when the watering guide says', 'blow out the sprinkler system', 'disconnect, drain and store hoses', 'turn off the outside taps from inside']],
+    ['Beds and trees', ['remove annuals', 'mulch perennials', 'plant spring bulbs', 'wrap young trees', 'water trees well before freeze-up']],
+    ['Put away', ['clean gutters and downspouts', 'run the mower dry or add fuel stabilizer, then store it', 'store patio furniture and cushions', 'service the snow blower and get shovels and ice melt ready']] ] },
+  { id: 'yard-winter', group: 'Yard', name: 'Winter yard work', w: 70, season: /\bwinter\b/i, match: /\b(yard|lawn|garden\w*|landscap\w*|grounds|snow)\b/i, sections: [
+    ['Snow and ice', ['clear sidewalks promptly after each snowfall', 'spread ice melt or grit on steps and walks', 'keep furnace and dryer vents clear of snow', 'watch for ice dams on the roof']],
+    ['Plants', ['knock heavy snow off shrubs and evergreens', 'water trees on mild days in a dry winter']],
+    ['Equipment', ['keep the snow blower fuelled and serviced', 'check outside taps aren’t leaking or freezing']] ] }
+];
+/* The starter's sections as editor rows. */
+function _chkStarterSections(st) {
+  const secs = st.fromLib ? st.fromLib.map(([title, i]) => [title, CHK_LIBRARY[i].items]) : st.sections;
+  return secs.map(([title, items]) => ({ title, items: items.map(t => ({ t, note: '', subs: [] })) }));
+}
+/* Starters whose words appear in the name, best first. A yard list with no
+   season named offers all four seasons. */
+function chkStartersFor(name) {
+  const n = String(name || '');
+  if (!n.trim()) return [];
+  const hits = CHK_STARTERS.filter(st => st.match.test(n) && (!st.season || st.season.test(n) || !CHK_STARTERS.some(o => o.season && o.match.test(n) && o.season.test(n))));
+  return hits.sort((a, b) => b.w - a.w);
+}
+
+let _chkStarterSkip = '';          // the name the person said "No thanks" to
+function _chkEdIsBlank() {
+  const all = _chkAllSteps(_chkEdSections);
+  return !all.length;
+}
+/* The strip under the toolbar: shown while making a new template whose name matches. */
+function chkStarterStrip() {
+  const host = document.getElementById('chk-starter'); if (!host) return;
+  const name = document.getElementById('chk-edit-name')?.value || '';
+  const hits = (_chkEditingId || _chkEdMode !== 'form' || _jlNorm(name) === _chkStarterSkip) ? [] : chkStartersFor(name);
+  if (!hits.length) { host.innerHTML = ''; host.style.display = 'none'; return; }
+  const n = st => { const s = _chkStarterSections(st); return s.length + ' sections · ' + _chkAllSteps(s).length + ' steps'; };
+  host.style.display = '';
+  host.innerHTML = `<span class="cs-lead">💡 Start from a ready-made list?</span>` +
+    hits.slice(0, 4).map(st => `<button type="button" class="cs-pick" data-id="${st.id}" title="${escapeHtml(n(st))}">${escapeHtml(st.name)}</button>`).join('') +
+    `<button type="button" class="cs-x" title="No thanks" aria-label="No thanks">×</button>`;
+}
+function chkOpenStarterPicker() {
+  const m = _chkStarterModal();
+  const name = document.getElementById('chk-edit-name')?.value || '';
+  const hits = chkStartersFor(name);
+  const groups = ['Cleaning', 'Travel', 'Home', 'Yard'];
+  m.querySelector('.cs-body').innerHTML =
+    (hits.length ? `<p class="cs-sub">Matching “${escapeHtml(name.trim())}”</p><div class="cs-grid">${hits.map(st => `<button type="button" class="cs-pick" data-id="${st.id}">${escapeHtml(st.name)}</button>`).join('')}</div>` : '') +
+    groups.map(g => `<p class="cs-sub">${g}</p><div class="cs-grid">${CHK_STARTERS.filter(st => st.group === g).map(st => `<button type="button" class="cs-pick" data-id="${st.id}">${escapeHtml(st.name)}</button>`).join('')}</div>`).join('');
+  m.querySelector('.cs-title').textContent = '💡 Starter lists';
+  m.querySelector('.cs-foot').style.display = 'none';
+  m.classList.add('open');
+}
+function _chkStarterModal() {
+  let m = document.getElementById('chk-starter-modal');
+  if (m) return m;
+  m = document.createElement('div');
+  m.className = 'modal-overlay'; m.id = 'chk-starter-modal';
+  m.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head"><h2 class="modal-title cs-title"></h2><button class="modal-close" type="button" aria-label="Close" onclick="chkCloseStarter()">✕</button></div>
+      <div class="cs-body"></div>
+      <div class="cs-foot">
+        <span class="cs-count"></span>
+        <button class="btn btn-outline btn-sm" type="button" onclick="chkOpenStarterPicker()">← Other lists</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="chkCloseStarter()">Cancel</button>
+        <button class="btn btn-gold btn-sm cs-use" type="button">Use ticked steps</button>
+      </div></div>`;
+  document.body.appendChild(m);
+  m.addEventListener('mousedown', e => { if (e.target === m) chkCloseStarter(); });
+  m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); chkCloseStarter(); } });
+  m.addEventListener('click', e => {
+    const p = e.target.closest('.cs-pick'); if (p) { chkPreviewStarter(p.dataset.id); return; }
+    if (e.target.closest('.cs-use')) _chkUseStarter();
+  });
+  m.addEventListener('change', e => {
+    const sec = e.target.closest('.cs-sec'); if (!sec) return;
+    if (e.target.matches('.cs-sec-all')) sec.querySelectorAll('.cs-item input').forEach(c => { c.checked = e.target.checked; });
+    else { const all = sec.querySelectorAll('.cs-item input'); sec.querySelector('.cs-sec-all').checked = [...all].some(c => c.checked); }
+    _chkStarterCount();
+  });
+  return m;
+}
+function chkCloseStarter() { const m = document.getElementById('chk-starter-modal'); if (m) m.classList.remove('open'); }
+let _chkStarterId = '';
+function chkPreviewStarter(id) {
+  const st = CHK_STARTERS.find(s => s.id === id); if (!st) return;
+  _chkStarterId = id;
+  const m = _chkStarterModal();
+  const have = _chkAllSteps(_chkEdSections), w = _jlWeigher(have);
+  const secs = _chkStarterSections(st);
+  m.querySelector('.cs-title').textContent = '💡 ' + st.name;
+  m.querySelector('.cs-body').innerHTML = `<p class="cs-sub" style="margin-top:0">Untick anything you don’t want. ${_chkEdIsBlank() ? 'The ticked steps become your list.' : 'The ticked steps are added to what you already have; steps you already have are unticked.'} You can change everything afterwards.</p>` +
+    secs.map((s, si) => `<div class="cs-sec" data-si="${si}">
+      <label class="cs-sec-head"><input type="checkbox" class="cs-sec-all" checked> ${escapeHtml(s.title)}</label>
+      ${s.items.map((it, ii) => { const dup = _chkHave(it.t, have, w); return `<label class="cs-item${dup ? ' dup' : ''}"><input type="checkbox" data-ii="${ii}" ${dup ? '' : 'checked'}> ${escapeHtml(it.t)}${dup ? ' <em>already on the list</em>' : ''}</label>`; }).join('')}
+    </div>`).join('');
+  m.querySelector('.cs-foot').style.display = '';
+  m.classList.add('open');
+  _chkStarterCount();
+}
+function _chkStarterCount() {
+  const m = document.getElementById('chk-starter-modal'); if (!m) return;
+  const n = m.querySelectorAll('.cs-item input:checked').length;
+  m.querySelector('.cs-count').textContent = n + ' step' + (n === 1 ? '' : 's') + ' ticked';
+  const b = m.querySelector('.cs-use'); b.disabled = !n; b.textContent = n ? 'Use ' + n + ' step' + (n === 1 ? '' : 's') : 'Nothing ticked';
+}
+function _chkUseStarter() {
+  const st = CHK_STARTERS.find(s => s.id === _chkStarterId); if (!st) return;
+  const m = document.getElementById('chk-starter-modal');
+  const src = _chkStarterSections(st);
+  const picked = [];
+  m.querySelectorAll('.cs-sec').forEach(secEl => {
+    const s = src[+secEl.dataset.si];
+    const items = [...secEl.querySelectorAll('.cs-item input:checked')].map(c => s.items[+c.dataset.ii]);
+    if (items.length) picked.push({ title: s.title, items });
+  });
+  if (!picked.length) return;
+  const before = JSON.stringify(_chkEdSections);
+  let n = 0;
+  if (_chkEdIsBlank()) { _chkEdSections = picked; n = _chkAllSteps(picked).length; }
+  else picked.forEach(p => {
+    const same = _chkEdSections.find(s => _jlNorm(s.title || '') === _jlNorm(p.title));
+    if (same) {
+      const last = same.items[same.items.length - 1];
+      if (last && !(last.t || '').trim() && !(last.subs || []).length && !(last.note || '').trim()) same.items.pop();
+      same.items.push(...p.items); same._c = false;
+    } else _chkEdSections.push(p);
+    n += p.items.length;
+  });
+  const nameEl = document.getElementById('chk-edit-name');
+  if (nameEl && !nameEl.value.trim()) nameEl.value = st.name;
+  const catEl = document.getElementById('chk-edit-cat');
+  if (catEl && !catEl.value.trim()) catEl.value = st.group === 'Travel' ? 'Travel Prep' : st.group;
+  _chkStarterSkip = _jlNorm(nameEl ? nameEl.value : '');
+  chkCloseStarter(); chkEdRender(); chkEditCount(); chkStarterStrip();
+  showUndoToast('✓ Added ' + n + ' steps from “' + st.name + '”', () => { _chkEdSections = JSON.parse(before); chkEdRender(); chkEditCount(); });
 }
 
 let _chkAddSi = -1, _chkAddTimer = null;
@@ -29309,6 +29572,11 @@ function chkOpenAdd(si) {
   m.classList.add('open');
   setTimeout(() => m.querySelector('#ca-text').focus(), 0);
 }
+document.addEventListener('click', e => {
+  const strip = e.target.closest && e.target.closest('#chk-starter'); if (!strip) return;
+  const p = e.target.closest('.cs-pick'); if (p) { chkPreviewStarter(p.dataset.id); return; }
+  if (e.target.closest('.cs-x')) { _chkStarterSkip = _jlNorm(document.getElementById('chk-edit-name')?.value || ''); chkStarterStrip(); }
+});
 function chkCloseAdd() { const m = document.getElementById('chk-add-modal'); if (m) m.classList.remove('open'); }
 function _chkAddRenderSugg() {
   const host = document.getElementById('ca-sugg'); if (!host) return;
@@ -30006,7 +30274,7 @@ function renderInstallRow() {
    One constant, stamped into every page header at boot rather than written
    into four blocks of markup — so bumping it is a one-line change and the
    pages can never disagree about which version they are. */
-const APP_VERSION = 'v1.45';
+const APP_VERSION = 'v1.46';
 function stampAppVersion() {
   document.querySelectorAll('.header-actions').forEach(host => {
     let el = host.querySelector('.app-version');
