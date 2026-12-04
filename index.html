@@ -1755,6 +1755,44 @@ body.density-comfortable .checklist-item { margin-bottom: 9px; }
 .chk-ed-mode-btn + .chk-ed-mode-btn { border-left: 1px solid var(--border); }
 .chk-ed-mode-btn.active { background: var(--navy); color: #fff; }
 .chk-form-body { display: flex; flex-direction: column; gap: 10px; }
+/* v1.45 — ＋ Add on every checklist section heading, with suggestions */
+.chk-ed-addhere { border: 1px solid var(--border); background: #fff; color: var(--navy); font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 6px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+.chk-ed-addhere:hover, .chk-ed-addhere:focus-visible { background: var(--navy); border-color: var(--navy); color: #fff; outline: none; }
+.chk-ed-addhere .chk-idea { font-weight: 400; color: #8a6d1d; margin-left: 3px; }
+.chk-ed-addhere:hover .chk-idea, .chk-ed-addhere:focus-visible .chk-idea { color: #ffe9a8; }
+.chk-ed-step.flash .chk-ed-input { animation: chkFlash 1.6s ease-out; }
+@keyframes chkFlash { 0%, 30% { background: #ffe9a8; } 100% { background: transparent; } }
+#chk-add-modal { z-index: 4700; align-items: flex-start; padding-top: 6vh; }
+#chk-add-modal .modal { max-width: 560px; width: 94%; max-height: 86vh; overflow-y: auto; border-top: 4px solid var(--gold); }
+.ca-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.ca-row label { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--navy); }
+.ca-sec { flex: 1; min-width: 160px; font-family: inherit; font-size: 13.5px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; background: #fff; color: var(--ink); }
+.ca-text { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 14px; line-height: 1.5; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; resize: vertical; color: var(--ink); }
+.ca-text:focus, .ca-sec:focus { outline: none; border-color: var(--navy); }
+.ca-hint { font-size: 12px; color: var(--muted); margin: 4px 0 6px; }
+.ca-note { font-size: 12.5px; color: var(--muted); margin: 2px 0 8px; }
+.ca-note:empty { display: none; }
+.ca-note b { color: #b5483a; }
+.ca-sugg { border-top: 1px solid var(--border); margin-top: 10px; padding-top: 10px; }
+.ca-sugg-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.ca-sugg-head strong { font-size: 12px; letter-spacing: .5px; text-transform: uppercase; color: var(--navy); }
+.ca-sugg-head span { font-size: 12px; color: var(--muted); }
+.ca-sugg-head button { margin-left: auto; }
+.ca-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ca-chip { display: inline-flex; align-items: stretch; border: 1px solid #e3cf8f; background: #fffaf0; border-radius: 14px; font-size: 12.5px; overflow: hidden; }
+.ca-chip button { border: none; background: transparent; font-family: inherit; font-size: 12.5px; cursor: pointer; color: var(--ink); padding: 3px 8px; }
+.ca-chip .ca-take { padding-right: 4px; }
+.ca-chip .ca-take::before { content: '+ '; color: var(--navy); font-weight: 700; }
+.ca-chip .ca-take:hover { background: #fff0c4; }
+.ca-chip .ca-hide { color: #a7b1be; border-left: 1px solid #efe2b8; padding: 3px 7px; }
+.ca-chip .ca-hide:hover { color: #b5483a; background: #fbeeee; }
+.ca-chip.from { border-color: var(--border); background: #f4f7fb; }
+.ca-chip.from .ca-hide { border-left-color: var(--border); }
+.ca-none { font-size: 12.5px; color: var(--muted); font-style: italic; }
+.ca-btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.ca-btns .ca-key { margin-left: auto; font-size: 11.5px; color: var(--muted); }
+@media (max-width: 600px) { .ca-btns .ca-key { display: none; } .chk-ed-addhere .chk-idea { display: none; } }
+
 .chk-ed-sec { border: 1px solid var(--border); border-radius: 9px; background: #fff; overflow: hidden; }
 .chk-ed-sec-head { display: flex; align-items: center; gap: 7px; padding: 7px 9px;
   background: var(--sky-light); border-bottom: 1px solid var(--border); }
@@ -3575,7 +3613,7 @@ textarea.sbf-input { resize: vertical; line-height: 1.45; }
           <button type="button" class="chk-ed-mode-btn active" id="chk-mode-form" onclick="chkEdSetMode('form')">Form</button>
           <button type="button" class="chk-ed-mode-btn" id="chk-mode-text" onclick="chkEdSetMode('text')">Text</button>
         </span>
-        <span class="chk-edit-hint" style="margin:0;flex:1;">Sections collapse — click a heading to fold it away.</span>
+        <span class="chk-edit-hint" style="margin:0;flex:1;">Sections collapse — click ▾ to fold one away. <strong>＋ Add</strong> on a heading adds steps there, with suggestions.</span>
       </div>
       <div id="chk-form-body" class="chk-form-body"></div>
       <textarea id="chk-edit-body" class="chk-edit-body" spellcheck="false" style="display:none;" oninput="chkEditCount()"></textarea>
@@ -28640,6 +28678,7 @@ function openChkLibrary() {
   m.classList.add('open');
 }
 function closeChkLibrary() {
+  chkCloseAdd();
   const m = document.getElementById('chk-lib-modal');
   if (m) m.classList.remove('open');
   chkCancelEdit();
@@ -29065,6 +29104,7 @@ function chkEdRender() {
         <input type="text" class="chk-ed-sectitle" value="${escapeHtml(sec.title || '')}" placeholder="Section name (optional)"
                oninput="chkEdSecTitle(${si},this.value)">
         <span class="chk-ed-count">${n} step${n===1?'':'s'}</span>
+        ${(() => { const ideas = chkSuggestFor(si).length; return `<button type="button" class="chk-ed-addhere" onclick="chkOpenAdd(${si})" title="Add steps to this section${ideas ? ' — ' + ideas + ' suggestion' + (ideas === 1 ? '' : 's') + ' waiting' : ''}">＋ Add${ideas ? `<span class="chk-idea">· 💡${ideas}</span>` : ''}</button>`; })()}
         <button type="button" class="chk-ed-mini" title="Move section up" onclick="chkEdMoveSec(${si},-1)">▲</button>
         <button type="button" class="chk-ed-mini" title="Move section down" onclick="chkEdMoveSec(${si},1)">▼</button>
         <button type="button" class="chk-ed-mini danger" title="Remove section and its steps" onclick="chkEdDelSec(${si})">×</button>
@@ -29092,6 +29132,245 @@ function chkEdSet(si, ii, sj, field, value) {
   chkEditCount();
 }
 function chkEdSecTitle(si, v) { if (_chkEdSections[si]) _chkEdSections[si].title = v; }
+/* ══════════════════════════════════════════════════════════════════════
+   v1.45 — ADD STRAIGHT INTO A CHECKLIST SECTION, WITH SUGGESTIONS
+   Each section heading in the template editor has a ＋ Add button. It opens
+   a small form aimed at that section (it can be switched to another): type
+   one step per line, a line starting with "-" becomes a sub-step of the line
+   above. Under it are suggestions for that section, gathered from published
+   camping / RV / travel checklists (KOA, Good Sam, REI, Campendium, Camping
+   World, CleverHiker) and from the same-named section in your other
+   templates. Anything already on the list is left out; × hides a suggestion
+   for that section for good. Nothing is saved until "Save template".
+   ══════════════════════════════════════════════════════════════════════ */
+const CHK_SUGG_HIDDEN_KEY = 'sb_chk_sugg_hidden';
+/* When the template is about a trip: the library only applies then, so a
+   "Supplies" section in a store procedure is not offered camping gear. */
+const CHK_TRIP_CTX = /\b(camp\w*|camper|rv|trailer|motor ?home|caravan|5th wheel|fifth wheel|trips?|travel\w*|vacation|holiday|cottage|cabin|cottag\w*|road ?trip|packing|pack list|getaway|weekend away|tent)\b/i;
+const CHK_LIBRARY = [
+  { sec: /hardware|vehicle|maint|inspect|mechanic|pre-?trip|rig|truck|tow|roadworth|systems?|check ?over/i, items: [
+    'check tire pressure and tread, including the spare', 'test headlights, brake lights and turn signals', 'check engine oil and fluids',
+    'check house and vehicle batteries are charged', 'check propane level and test for leaks', 'test water pump and water heater',
+    'test slide-outs, awning and levelling jacks', 'test smoke, CO and propane detectors', 'check registration and insurance are current',
+    'check roadside assistance is active', 'check hitch, safety chains and breakaway cable', 'check wheel lug nuts' ] },
+  { sec: /hook ?ups?|water|sewer|power|electric|utilit|tanks?/i, items: [
+    'fresh water hose (drinking-water safe)', 'water pressure regulator', 'sewer hose and fittings', 'disposable gloves',
+    'holding tank treatment', 'RV toilet paper', '30/50 amp power adapter', 'surge protector', 'heavy-duty extension cord',
+    'levelling blocks', 'wheel chocks' ] },
+  { sec: /suppl|kitchen|food|cook|galley|grocer|meals?|pantry/i, items: [
+    'pots and frying pan', 'cooking utensils and spatula', 'plates, bowls and cutlery', 'cups and mugs', 'coffee maker and filters',
+    'can opener', 'sharp knife and cutting board', 'dish soap and scrubber', 'dish towels', 'paper towels', 'garbage bags',
+    'food storage containers, bags and foil', 'salt, pepper, spices and cooking oil', 'drinking water', 'cooler and ice',
+    'lighter or matches', 'meal plan and grocery list', 'snacks' ] },
+  { sec: /bed|sleep|linen|cloth|wardrobe|personal|toilet|bath|hygiene/i, items: [
+    'sheets, blankets and pillows', 'bath and hand towels', 'jackets and rain gear', 'warm layers and hats', 'hiking boots and slippers',
+    'sleepwear', 'swimsuits', 'toiletries', 'prescription medications', 'sunscreen', 'insect repellent', 'sunglasses' ] },
+  { sec: /safety|emergenc|first ?aid|tools?/i, items: [
+    'first-aid kit', 'fire extinguisher', 'flashlights and headlamps', 'spare batteries', 'multi-tool', 'duct tape',
+    'jumper cables', 'warning triangle or road flares', 'weather radio', 'basic tool kit', 'spare fuses and bulbs' ] },
+  { sec: /outdoor|campsite|site|furniture|recreat|leisure|fun|activit|games?|gear/i, items: [
+    'camp chairs', 'outdoor rug or mat', 'tablecloth and clips', 'clothesline and pegs', 'outdoor lights or lantern',
+    'firewood bought locally', 'roasting forks', 'axe or hatchet', 'games and a deck of cards', 'books', 'bikes and helmets',
+    'fishing gear and licence', 'binoculars' ] },
+  { sec: /depart|leav|before (we )?go|last|final|close ?up|pack ?up|tear ?down|lock ?up|home/i, items: [
+    'stop the mail and deliveries', 'set the house thermostat and lock up', 'take out the garbage', 'secure loose items inside',
+    'close roof vents and windows', 'retract slides, awning and steps', 'turn off water pump and water heater', 'turn off propane at the bottle',
+    'disconnect power, water and sewer', 'check hitch and safety chains', 'remove wheel chocks and levelling blocks', 'final walk-around',
+    'sweep the campsite for garbage' ] },
+  { sec: /arriv|set ?up|on site|at (the )?site|campground/i, items: [
+    'level the camper', 'chock the wheels', 'plug in power through the surge protector', 'connect water with the pressure regulator',
+    'connect sewer hose, black tank valve closed', 'extend slides and awning', 'turn on fridge, water heater and propane',
+    'check in at the office' ] },
+  { sec: /document|paper|plan|book|reserv|admin|prep|itinerar|before/i, items: [
+    'campground reservations and confirmation numbers', 'printed directions for areas with no signal', 'vehicle registration and insurance',
+    'roadside assistance card', 'ID, driver’s licences and park passes', 'emergency contacts', 'cash and cards', 'check the weather forecast',
+    'tell someone the route and return date' ] },
+  { sec: /pets?|dogs?|cats?/i, items: [
+    'pet food and treats', 'water dish', 'leash and harness', 'poop bags', 'pet bed or blanket', 'vaccination records', 'toys' ] },
+  { sec: /clean/i, items: [
+    'broom and dustpan', 'all-purpose wipes', 'all-purpose cleaner', 'paper towels', 'laundry bag', 'garbage bags' ] }
+];
+function _chkSuggHidden() { try { const o = JSON.parse(localStorage.getItem(CHK_SUGG_HIDDEN_KEY) || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (_) { return {}; } }
+function _chkSuggKey(secTitle) {
+  const tpl = _chkEditingId || ('new:' + _jlNorm(document.getElementById('chk-edit-name')?.value || ''));
+  return tpl + '|' + _jlNorm(secTitle || '');
+}
+function _chkAllSteps(sections) {
+  const out = [];
+  (sections || []).forEach(s => (s.items || []).forEach(it => { if ((it.t || '').trim()) out.push(it.t); (it.subs || []).forEach(sb => { if ((sb.t || '').trim()) out.push(sb.t); }); }));
+  return out;
+}
+/* Is `text` already on the list in some form? → the matching step, or '' */
+function _chkHave(text, steps, w) {
+  const k = _jlNorm(text), t = jlTokens(text);
+  for (const s of steps) {
+    if (_jlNorm(s) === k) return s;
+    const m = _jlSim(t, jlTokens(s), w);
+    if (m.score >= 0.75 && m.both >= 0.34) return s;
+  }
+  return '';
+}
+/* Suggestions for section `si` of the template being edited.
+   → [{ text, from }]  from: 'library' or the other template's name */
+function chkSuggestFor(si) {
+  const sec = _chkEdSections[si]; if (!sec) return [];
+  const title = sec.title || '';
+  const name = document.getElementById('chk-edit-name')?.value || '';
+  const cat = document.getElementById('chk-edit-cat')?.value || '';
+  const steps = _chkAllSteps(_chkEdSections);
+  const hidden = new Set(_chkSuggHidden()[_chkSuggKey(title)] || []);
+  const w = _jlWeigher(steps);
+  const out = [], seen = new Set();
+  const offer = (t, from) => {
+    const k = _jlNorm(t);
+    if (!k || seen.has(k) || hidden.has(k) || _chkHave(t, steps, w)) return;
+    seen.add(k); out.push({ text: t, from });
+  };
+  // 1) the same-named section in your other templates of the same kind:
+  //    the same category, or (where one has none) both trips or both not
+  const trip = CHK_TRIP_CTX.test(name + ' ' + cat), myCat = _jlNorm(cat);
+  const sameKind = t => (myCat && t.category) ? _jlNorm(t.category) === myCat : CHK_TRIP_CTX.test(t.name + ' ' + (t.category || '')) === trip;
+  if (title.trim()) loadChkTemplates().forEach(t => {
+    if (t.id === _chkEditingId || !sameKind(t)) return;
+    (t.sections || []).forEach(s => { if (_jlNorm(s.title || '') === _jlNorm(title)) (s.items || []).forEach(it => offer(it.t || '', t.name)); });
+  });
+  // 2) the published-checklist library, for trip templates only
+  if (trip) {
+    const lib = CHK_LIBRARY.find(L => L.sec.test(title));
+    if (lib) lib.items.forEach(t => offer(t, 'library'));
+  }
+  return out;
+}
+
+let _chkAddSi = -1, _chkAddTimer = null;
+function _chkAddModal() {
+  let m = document.getElementById('chk-add-modal');
+  if (m) return m;
+  m = document.createElement('div');
+  m.className = 'modal-overlay'; m.id = 'chk-add-modal';
+  m.innerHTML = `
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ca-title">
+      <div class="modal-head">
+        <h2 class="modal-title" id="ca-title">＋ Add steps</h2>
+        <button class="modal-close" type="button" aria-label="Close" onclick="chkCloseAdd()">✕</button>
+      </div>
+      <div class="ca-row"><label for="ca-sec">Section</label><select id="ca-sec" class="ca-sec"></select></div>
+      <textarea id="ca-text" class="ca-text" rows="4" placeholder="One step per line"></textarea>
+      <p class="ca-hint">One step per line. Start a line with <strong>-</strong> to make it a sub-step of the line above.</p>
+      <div class="ca-note" id="ca-note"></div>
+      <div class="ca-sugg" id="ca-sugg"></div>
+      <div class="ca-btns">
+        <button class="btn btn-gold btn-sm" type="button" id="ca-add">Add</button>
+        <button class="btn btn-outline btn-sm" type="button" id="ca-again" title="Add these and keep the form open">Add &amp; more</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="chkCloseAdd()">Cancel</button>
+        <span class="ca-key">Ctrl+Enter adds · Esc closes</span>
+      </div>
+    </div>`;
+  document.body.appendChild(m);
+  m.addEventListener('mousedown', e => { if (e.target === m) chkCloseAdd(); });
+  m.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); chkCloseAdd(); }
+    else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); _chkAddApply(false); }
+  });
+  m.querySelector('#ca-add').addEventListener('click', () => _chkAddApply(false));
+  m.querySelector('#ca-again').addEventListener('click', () => _chkAddApply(true));
+  m.querySelector('#ca-sec').addEventListener('change', e => { _chkAddSi = +e.target.value; _chkAddRenderSugg(); _chkAddCheck(); });
+  m.querySelector('#ca-text').addEventListener('input', () => { clearTimeout(_chkAddTimer); _chkAddTimer = setTimeout(_chkAddCheck, 200); });
+  m.querySelector('#ca-sugg').addEventListener('click', e => {
+    const chip = e.target.closest('.ca-chip'); if (!chip) return;
+    const text = chip.dataset.t;
+    if (e.target.closest('.ca-take')) {
+      _chkAddSteps(_chkAddSi, [{ t: text, note: '', subs: [] }]);
+      _chkAddRenderSugg();
+    } else if (e.target.closest('.ca-hide')) {
+      const sec = _chkEdSections[_chkAddSi]; if (!sec) return;
+      const all = _chkSuggHidden(), key = _chkSuggKey(sec.title);
+      all[key] = Array.from(new Set((all[key] || []).concat([_jlNorm(text)])));
+      try { localStorage.setItem(CHK_SUGG_HIDDEN_KEY, JSON.stringify(all)); } catch (_) {}
+      _chkAddRenderSugg();
+    } else if (e.target.closest('.ca-showall')) {
+      const sec = _chkEdSections[_chkAddSi]; if (!sec) return;
+      const all = _chkSuggHidden(); delete all[_chkSuggKey(sec.title)];
+      try { localStorage.setItem(CHK_SUGG_HIDDEN_KEY, JSON.stringify(all)); } catch (_) {}
+      _chkAddRenderSugg();
+    }
+  });
+  return m;
+}
+function chkOpenAdd(si) {
+  if (!_chkEdSections[si]) return;
+  const m = _chkAddModal();
+  _chkAddSi = si;
+  m.querySelector('#ca-sec').innerHTML = _chkEdSections.map((s, i) => `<option value="${i}">${escapeHtml((s.title || '').trim() || 'Section ' + (i + 1) + ' (untitled)')}</option>`).join('');
+  m.querySelector('#ca-sec').value = String(si);
+  m.querySelector('#ca-text').value = '';
+  m.querySelector('#ca-note').textContent = '';
+  _chkAddRenderSugg();
+  m.classList.add('open');
+  setTimeout(() => m.querySelector('#ca-text').focus(), 0);
+}
+function chkCloseAdd() { const m = document.getElementById('chk-add-modal'); if (m) m.classList.remove('open'); }
+function _chkAddRenderSugg() {
+  const host = document.getElementById('ca-sugg'); if (!host) return;
+  const sec = _chkEdSections[_chkAddSi];
+  const list = chkSuggestFor(_chkAddSi);
+  const hiddenN = sec ? (_chkSuggHidden()[_chkSuggKey(sec.title)] || []).length : 0;
+  const fromLib = list.some(s => s.from === 'library');
+  host.innerHTML = `<div class="ca-sugg-head"><strong>💡 Suggestions</strong><span>${list.length ? 'click to add · × to hide' + (fromLib ? ' · gold ones are from published checklists' : '') : ''}</span>${hiddenN ? `<button type="button" class="btn btn-outline btn-sm ca-showall">Show ${hiddenN} hidden</button>` : ''}</div>` +
+    (list.length ? '<div class="ca-chips">' + list.map(s => `<span class="ca-chip${s.from === 'library' ? '' : ' from'}" data-t="${escapeHtml(s.text)}" title="${s.from === 'library' ? 'From published checklists' : 'From your template “' + escapeHtml(s.from) + '”'}"><button type="button" class="ca-take">${escapeHtml(s.text)}</button><button type="button" class="ca-hide" aria-label="Hide this suggestion">×</button></span>`).join('') + '</div>'
+      : `<div class="ca-none">${sec && !(sec.title || '').trim() ? 'Name the section to get suggestions.' : 'No suggestions for this section — everything matching is already on the list.'}</div>`);
+}
+/* Lines in the box → steps; "-" lines become sub-steps of the step above. */
+function _chkAddParse(text) {
+  const out = [];
+  String(text || '').split(/\r?\n/).forEach(raw => {
+    const sub = /^\s*[-–]\s+/.test(raw);
+    const t = raw.replace(/^\s*(?:[-–*•]|\[[ xX]?\]|\d+[.)])\s+/, '').trim();
+    if (!t) return;
+    if (sub && out.length) out[out.length - 1].subs.push({ t, note: '' });
+    else out.push({ t, note: '', subs: [] });
+  });
+  return out;
+}
+function _chkAddCheck() {
+  const note = document.getElementById('ca-note'); if (!note) return;
+  const steps = _chkAllSteps(_chkEdSections), w = _jlWeigher(steps);
+  const dupes = [];
+  _chkAddParse(document.getElementById('ca-text').value).forEach(it => { const h = _chkHave(it.t, steps, w); if (h) dupes.push([it.t, h]); });
+  note.innerHTML = dupes.length ? '<b>Already on the list:</b> ' + dupes.slice(0, 3).map(d => '“' + escapeHtml(d[0]) + '”' + (_jlNorm(d[0]) !== _jlNorm(d[1]) ? ' (as “' + escapeHtml(d[1]) + '”)' : '')).join(', ') + (dupes.length > 3 ? ' and ' + (dupes.length - 3) + ' more' : '') + '. They will still be added if you go ahead.' : '';
+}
+function _chkAddSteps(si, items) {
+  const sec = _chkEdSections[si]; if (!sec || !items.length) return;
+  sec._c = false;
+  const start = sec.items.length;
+  // a blank step left at the end (from "+ Step" or the starter rows) is filled rather than kept
+  if (start && !(sec.items[start - 1].t || '').trim() && !(sec.items[start - 1].subs || []).length && !(sec.items[start - 1].note || '').trim()) sec.items.pop();
+  const from = sec.items.length;
+  sec.items.push(...items);
+  chkEdRender(); chkEditCount();
+  const secEl = document.querySelectorAll('#chk-form-body .chk-ed-sec')[si];
+  if (secEl) {
+    const rows = secEl.querySelectorAll('.chk-ed-sec-body > .chk-ed-step:not(.chk-ed-substep)');
+    for (let k = from; k < rows.length; k++) rows[k].classList.add('flash');
+    if (rows[from]) rows[from].scrollIntoView({ block: 'nearest' });
+  }
+  showUndoToast('✓ Added ' + items.length + ' step' + (items.length === 1 ? '' : 's') + ' to ' + ((sec.title || '').trim() || 'the section'), () => {
+    const s = _chkEdSections[si]; if (!s) return;
+    items.forEach(it => { const i = s.items.indexOf(it); if (i >= 0) s.items.splice(i, 1); });
+    chkEdRender(); chkEditCount();
+    if (document.getElementById('chk-add-modal')?.classList.contains('open')) _chkAddRenderSugg();
+  });
+}
+function _chkAddApply(again) {
+  const box = document.getElementById('ca-text');
+  const items = _chkAddParse(box.value);
+  if (!items.length) { if (!again) chkCloseAdd(); else box.focus(); return; }
+  _chkAddSteps(_chkAddSi, items);
+  box.value = ''; document.getElementById('ca-note').textContent = '';
+  if (again) { _chkAddRenderSugg(); box.focus(); } else chkCloseAdd();
+}
+
+
 /* Enter behaves like it does on a task row: make the next one. On an entry
    that's still blank it removes it instead, so pressing Enter twice tidies up
    after itself rather than leaving empty rows behind. */
@@ -29727,7 +30006,7 @@ function renderInstallRow() {
    One constant, stamped into every page header at boot rather than written
    into four blocks of markup — so bumping it is a one-line change and the
    pages can never disagree about which version they are. */
-const APP_VERSION = 'v1.44';
+const APP_VERSION = 'v1.45';
 function stampAppVersion() {
   document.querySelectorAll('.header-actions').forEach(host => {
     let el = host.querySelector('.app-version');
