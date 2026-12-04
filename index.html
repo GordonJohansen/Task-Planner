@@ -5999,6 +5999,33 @@ body.companion-locked { overflow: hidden; }
 .jl-cols { position: sticky; top: 0; z-index: 3; background: var(--cream); border-bottom: 2px solid var(--gold); font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--navy); padding-top: 7px; padding-bottom: 6px; }
 .jl-group { background: var(--navy); color: #fff; font-size: 12.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; padding: 6px 10px; display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; border: none; width: 100%; font-family: inherit; text-align: left; }
 .jl-subgroup { background: #fff7df; color: var(--navy); font-size: 12px; font-weight: 700; padding: 5px 10px 5px 24px; display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; border: none; border-bottom: 1px solid #ecdca6; width: 100%; font-family: inherit; text-align: left; }
+/* v1.44 — a ＋ on every heading bar adds a job straight into that section */
+#joblog-modal .modal { position: relative; }
+.jl-group:focus-visible, .jl-subgroup:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.jl-addhere { margin-left: 6px; border: 1px solid rgba(255,255,255,.55); background: rgba(255,255,255,.12); color: #fff; font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1; padding: 3px 8px; border-radius: 6px; cursor: pointer; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.jl-addhere:hover, .jl-addhere:focus-visible { background: #fff; color: var(--navy); outline: none; }
+.jl-subgroup .jl-addhere { border-color: #d9c27a; background: #fff; color: var(--navy); }
+.jl-subgroup .jl-addhere:hover, .jl-subgroup .jl-addhere:focus-visible { background: var(--navy); border-color: var(--navy); color: #fff; }
+.jl-row.flash { animation: jlFlash 1.6s ease-out; }
+@keyframes jlFlash { 0%, 30% { background: #ffe9a8; } 100% { background: transparent; } }
+.jl-pop { position: absolute; inset: 0; z-index: 20; background: rgba(20, 33, 61, .38); border-radius: inherit; display: flex; align-items: flex-start; justify-content: center; padding: 70px 16px 16px; overflow-y: auto; }
+.jl-pop[hidden] { display: none; }
+.jl-pop-card { background: #fff; border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,.28); width: 100%; max-width: 560px; padding: 16px 18px 14px; border-top: 4px solid var(--gold); display: grid; grid-template-columns: 1fr 1fr; gap: 9px 12px; }
+.jl-pop-card h3 { grid-column: 1 / -1; margin: 0; font-size: 16px; color: var(--navy); }
+.jl-pop-card h3 span { color: var(--muted); font-weight: 400; font-size: 13px; }
+.jl-pop-card label { font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--navy); display: block; margin-bottom: 3px; }
+.jl-pop-card .wide { grid-column: 1 / -1; }
+.jl-pop-note { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); min-height: 0; margin-top: -4px; }
+.jl-pop-note:empty { display: none; }
+.jl-pop-note b { color: #b5483a; }
+.jl-pop-note.similar b { color: #8a6d1d; }
+.jl-pop-btns { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+.jl-pop-btns .jl-pop-key { margin-left: auto; font-size: 11.5px; color: var(--muted); }
+@media (max-width: 700px) {
+  .jl-pop { padding: 12px 8px; }
+  .jl-pop-card { grid-template-columns: 1fr; }
+  .jl-pop-btns .jl-pop-key { display: none; }
+}
 .jl-group .jl-n, .jl-subgroup .jl-n { margin-left: auto; font-weight: 400; text-transform: none; letter-spacing: 0; opacity: .85; font-size: 12px; }
 .jl-caret { display: inline-block; width: 10px; transition: transform .12s; }
 .shut > .jl-caret { transform: rotate(-90deg); }
@@ -17105,6 +17132,8 @@ function openJobLog() {
     const list = $('#jl-list');
     const patch = (id, fn) => { const arr = loadJobLog(); const j = arr.find(x => x.id === id); if (!j) return null; fn(j); j.mod = Date.now(); saveJobLog(arr); return j; };
     list.addEventListener('click', e => {
+      const ah = e.target.closest('.jl-addhere');
+      if (ah) { e.stopPropagation(); _jlOpenAdd(ah.dataset.h, ah.dataset.s); return; }
       const g = e.target.closest('.jl-group, .jl-subgroup');
       if (g) { const k = g.dataset.k; if (_jlShut.has(k)) _jlShut.delete(k); else _jlShut.add(k); _jlRender(); return; }
       const row = e.target.closest('.jl-row'), ed = e.target.closest('.jl-editor');
@@ -17135,6 +17164,7 @@ function openJobLog() {
       }
     });
     list.addEventListener('keydown', e => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.jl-group, .jl-subgroup')) { e.preventDefault(); e.target.click(); return; }
       if (e.key === 'Enter' && e.target.matches('.jl-mins')) { e.preventDefault(); e.target.blur(); }
       if (e.key === 'Enter' && e.target.matches('.jl-editor input')) { e.preventDefault(); _jlSaveEditor(e.target.closest('.jl-editor')); }
       if (e.key === 'Escape' && e.target.closest('.jl-editor')) { e.stopPropagation(); _jlEditing = null; _jlRender(); }
@@ -17149,7 +17179,8 @@ function openJobLog() {
       if ((j.mins || null) !== (n || null)) patch(id, x => { x.mins = n || null; });
       t.value = jlFmtMins(n); _jlCount();
     });
-    modal.addEventListener('mousedown', e => { if (e.target === modal && !_jlEditing && !_jlReview) closeJobLog(); });
+    _jlWirePop(modal);
+    modal.addEventListener('mousedown', e => { if (e.target === modal && !_jlEditing && !_jlReview && _jlPopEl().hidden) closeJobLog(); });
   }
   modal.querySelector('#jl-sort').value = _jlSort;
   modal.querySelector('#jl-filter').value = _jlFilter;
@@ -17159,9 +17190,116 @@ function openJobLog() {
 function closeJobLog() {
   const m = document.getElementById('joblog-modal');
   if (!m) return;
+  _jlCloseAdd();
   if (document.activeElement && m.contains(document.activeElement)) document.activeElement.blur();   // save a time being typed
   m.classList.remove('open');
 }
+/* ── v1.44: add a job straight into a section ──
+   Every heading and sub-heading bar has a ＋. It opens a small form with
+   that heading (and sub-heading) already filled in, so a job goes exactly
+   where you are looking, with no scrolling back to the top. */
+let _jlPopTimer = null;
+function _jlPopEl() { return document.getElementById('jl-pop'); }
+function _jlOpenAdd(heading, sub) {
+  const pop = _jlPopEl(); if (!pop) return;
+  const $ = s => pop.querySelector(s);
+  $('.jl-p-text').value = ''; $('.jl-p-mins').value = ''; $('.jl-p-det').value = '';
+  $('.jl-p-head').value = heading || ''; $('.jl-p-sub').value = sub || '';
+  pop.querySelectorAll('.jl-p-lvl button').forEach(b => b.classList.remove('on'));
+  $('.jl-pop-note').textContent = ''; $('.jl-pop-note').className = 'jl-pop-note';
+  $('#jl-pop-where').textContent = heading ? '— ' + heading + (sub ? ' › ' + sub : '') : '';
+  _jlLists();
+  pop.hidden = false;
+  setTimeout(() => $('.jl-p-text').focus(), 0);
+}
+function _jlCloseAdd() { const pop = _jlPopEl(); if (pop) pop.hidden = true; }
+/* As the job is typed: say if it is already listed, or looks like a line that is. */
+function _jlPopCheck() {
+  const pop = _jlPopEl(); if (!pop) return;
+  const note = pop.querySelector('.jl-pop-note');
+  const t = _jlClean(pop.querySelector('.jl-p-text').value);
+  note.className = 'jl-pop-note'; note.textContent = '';
+  if (!t) return null;
+  const pool = loadJobLog().map(j => ({ text: j.text, heading: j.heading || '', sub: j.sub || '' }));
+  const s = jlSuggest(t, pool, _jlWeigher(pool.map(p => p.text).concat([t])));
+  const where = m => (m.heading ? ' (under ' + escapeHtml(m.heading) + (m.sub ? ' › ' + escapeHtml(m.sub) : '') + ')' : '');
+  const cut = x => escapeHtml(x.length > 80 ? x.slice(0, 80) + '…' : x);
+  if (s.flag === 'exact') note.innerHTML = '<b>Already in the log</b>' + where(s.match) + ', word for word.';
+  else if (s.flag === 'dupe') note.innerHTML = '<b>Looks like a duplicate</b> of “' + cut(s.match.text) + '”' + where(s.match) + '. You can still add it.';
+  else if (s.flag === 'similar') { note.classList.add('similar'); note.innerHTML = '<b>Similar</b> to “' + cut(s.match.text) + '”' + where(s.match) + '.'; }
+  return s;
+}
+/* → true when added. `again` keeps the form open for the next job in the same section. */
+function _jlPopAdd(again) {
+  const pop = _jlPopEl(); if (!pop) return false;
+  const $ = s => pop.querySelector(s);
+  const text = _jlClean($('.jl-p-text').value);
+  if (!text) { showToast('⚠ Type the job first'); $('.jl-p-text').focus(); return false; }
+  const heading = _jlClean($('.jl-p-head').value, 60), sub = _jlClean($('.jl-p-sub').value, 60);
+  if (sub && !heading) { showToast('⚠ A sub-heading needs a heading above it'); return false; }
+  const rawT = $('.jl-p-mins').value.trim(), mins = jlParseMins(rawT);
+  if (rawT && mins === null) { showToast('⚠ Time not understood — try 45, 1.5h or 1:30'); $('.jl-p-mins').focus(); return false; }
+  const on = pop.querySelector('.jl-p-lvl button.on');
+  const r = jlAddLines([{ text, heading, sub }]);
+  if (!r.added) { _jlPopCheck(); showToast('That job is already in the log'); return false; }
+  const arr = loadJobLog(), key = _jlNorm(text);
+  const j = arr.find(x => _jlNorm(x.text) === key);
+  if (j) { j.level = on ? +on.dataset.l : 0; j.mins = mins || null; j.details = _jlCleanMulti($('.jl-p-det').value); saveJobLog(arr); }
+  // make sure the new line can be seen: open its section, drop a filter that would hide it
+  _jlShut.delete('h:' + heading.toLowerCase());
+  if (sub) _jlShut.delete('s:' + heading.toLowerCase() + '|' + sub.toLowerCase());
+  if (_jlFilter && j && [j.text, j.heading, j.sub, j.details].map(_jlNorm).join(' ').indexOf(_jlNorm(_jlFilter)) < 0) {
+    _jlFilter = ''; const f = document.getElementById('jl-filter'); if (f) f.value = '';
+  }
+  _jlRender();
+  if (j) {
+    const row = document.querySelector('.jl-row[data-id="' + (window.CSS && CSS.escape ? CSS.escape(j.id) : j.id) + '"]');
+    if (row) { row.scrollIntoView({ block: 'nearest' }); row.classList.add('flash'); }
+  }
+  showUndoToast('✓ Added to ' + (heading ? heading + (sub ? ' › ' + sub : '') : 'No heading'), r.undo);
+  if (again) {
+    $('.jl-p-text').value = ''; $('.jl-p-mins').value = ''; $('.jl-p-det').value = '';
+    pop.querySelectorAll('.jl-p-lvl button').forEach(b => b.classList.remove('on'));
+    _jlPopCheck(); $('.jl-p-text').focus();
+  } else _jlCloseAdd();
+  return true;
+}
+function _jlWirePop(modal) {
+  const card = document.createElement('div');
+  card.className = 'jl-pop'; card.id = 'jl-pop'; card.hidden = true;
+  card.innerHTML = `
+    <div class="jl-pop-card" role="dialog" aria-modal="true" aria-labelledby="jl-pop-title">
+      <h3 id="jl-pop-title">＋ Add a job <span id="jl-pop-where"></span></h3>
+      <div class="wide"><label for="jl-p-text">Job</label><input id="jl-p-text" class="jl-f jl-p-text" type="text" maxlength="600" placeholder="What is the job?" autocomplete="off"></div>
+      <div class="jl-pop-note"></div>
+      <div><label>Heading</label><input class="jl-f jl-p-head" type="text" list="jl-headings" maxlength="60" placeholder="e.g. Bookkeeping"></div>
+      <div><label>Sub-heading</label><input class="jl-f jl-p-sub" type="text" list="jl-subs" maxlength="60" placeholder="optional"></div>
+      <div><label>Time it takes</label><input class="jl-f jl-p-mins" type="text" placeholder="45, 1.5h or 1:30"></div>
+      <div><label>Difficulty</label><span class="jl-lvl jl-p-lvl" role="group" aria-label="Difficulty">${[1, 2, 3].map(l => `<button type="button" data-l="${l}" title="${l} — ${JL_LEVELS[l]}">${l}</button>`).join('')}</span></div>
+      <div class="wide"><label>Details <span style="text-transform:none;font-weight:400;letter-spacing:0;color:var(--muted)">(optional)</span></label><textarea class="jl-f jl-p-det" rows="3" maxlength="4000" placeholder="Steps, logins to use, who to call, what to watch for…"></textarea></div>
+      <div class="jl-pop-btns">
+        <button class="btn btn-navy btn-sm jl-p-add" type="button">Add</button>
+        <button class="btn btn-outline btn-sm jl-p-again" type="button" title="Add this one and keep the form open for the next job here">Add &amp; another</button>
+        <button class="btn btn-outline btn-sm jl-p-cancel" type="button">Cancel</button>
+        <span class="jl-pop-key">Enter adds · Esc closes</span>
+      </div>
+    </div>`;
+  modal.querySelector('.modal').appendChild(card);
+  card.addEventListener('mousedown', e => { if (e.target === card) _jlCloseAdd(); });
+  card.addEventListener('click', e => {
+    const lb = e.target.closest('.jl-p-lvl button');
+    if (lb) { const was = lb.classList.contains('on'); card.querySelectorAll('.jl-p-lvl button').forEach(b => b.classList.remove('on')); if (!was) lb.classList.add('on'); return; }
+    if (e.target.closest('.jl-p-add')) _jlPopAdd(false);
+    else if (e.target.closest('.jl-p-again')) _jlPopAdd(true);
+    else if (e.target.closest('.jl-p-cancel')) _jlCloseAdd();
+  });
+  card.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); _jlCloseAdd(); return; }
+    if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); _jlPopAdd(false); }
+  });
+  card.querySelector('.jl-p-text').addEventListener('input', () => { clearTimeout(_jlPopTimer); _jlPopTimer = setTimeout(_jlPopCheck, 200); });
+}
+
 function _jlSaveEditor(ed) {
   const id = ed.dataset.id, v = s => ed.querySelector(s).value;
   const text = _jlClean(v('.jl-e-text'));
@@ -17227,11 +17365,11 @@ function _jlRender() {
     list.innerHTML = cols + _jlGrouped(_jlFilter).map(H => {
       const hk = 'h:' + H.heading.toLowerCase(), hShut = !open && _jlShut.has(hk);
       const all = H.subs.reduce((a, s) => a.concat(s.items), []);
-      return `<button type="button" class="jl-group${hShut ? ' shut' : ''}" data-k="${escapeHtml(hk)}"><span class="jl-caret">▾</span>${escapeHtml(H.heading || 'No heading')}<span class="jl-n">${stat(all)}</span></button>` +
+      return `<div class="jl-group${hShut ? ' shut' : ''}" role="button" tabindex="0" aria-expanded="${!hShut}" data-k="${escapeHtml(hk)}"><span class="jl-caret">▾</span>${escapeHtml(H.heading || 'No heading')}<span class="jl-n">${stat(all)}</span><button type="button" class="jl-addhere" data-h="${escapeHtml(H.heading)}" data-s="" title="Add a job under ${escapeHtml(H.heading || 'No heading')}" aria-label="Add a job under ${escapeHtml(H.heading || 'No heading')}">＋ Add</button></div>` +
         (hShut ? '' : H.subs.map(S => {
           if (!S.sub) return S.items.map(row).join('');
           const sk = 's:' + H.heading.toLowerCase() + '|' + S.sub.toLowerCase(), sShut = !open && _jlShut.has(sk);
-          return `<button type="button" class="jl-subgroup${sShut ? ' shut' : ''}" data-k="${escapeHtml(sk)}"><span class="jl-caret">▾</span>${escapeHtml(S.sub)}<span class="jl-n">${stat(S.items)}</span></button>` + (sShut ? '' : S.items.map(row).join(''));
+          return `<div class="jl-subgroup${sShut ? ' shut' : ''}" role="button" tabindex="0" aria-expanded="${!sShut}" data-k="${escapeHtml(sk)}"><span class="jl-caret">▾</span>${escapeHtml(S.sub)}<span class="jl-n">${stat(S.items)}</span><button type="button" class="jl-addhere" data-h="${escapeHtml(H.heading)}" data-s="${escapeHtml(S.sub)}" title="Add a job under ${escapeHtml(H.heading)} › ${escapeHtml(S.sub)}" aria-label="Add a job under ${escapeHtml(H.heading)}, ${escapeHtml(S.sub)}">＋ Add</button></div>` + (sShut ? '' : S.items.map(row).join(''));
         }).join(''));
     }).join('');
   }
@@ -29589,7 +29727,7 @@ function renderInstallRow() {
    One constant, stamped into every page header at boot rather than written
    into four blocks of markup — so bumping it is a one-line change and the
    pages can never disagree about which version they are. */
-const APP_VERSION = 'v1.43';
+const APP_VERSION = 'v1.44';
 function stampAppVersion() {
   document.querySelectorAll('.header-actions').forEach(host => {
     let el = host.querySelector('.app-version');
