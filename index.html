@@ -11407,6 +11407,9 @@ function persistDaily3() {
   if (window._sbReloading) return;
   const { top3, extras } = gatherDaily3();
   writeDaily3ToMindDump(top3, extras);
+  // v1.47: like every other save, send it on to the Cloud Sync file when that
+  // is connected. The Top 3 post-it was the one save that waited for autosave.
+  try { if (typeof syncUploadDebounced === 'function') syncUploadDebounced(); } catch (_) {}
 }
 
 /* Debounced variant for keystroke autosave (same pattern as Mind Dump). */
@@ -30274,7 +30277,7 @@ function renderInstallRow() {
    One constant, stamped into every page header at boot rather than written
    into four blocks of markup — so bumping it is a one-line change and the
    pages can never disagree about which version they are. */
-const APP_VERSION = 'v1.46';
+const APP_VERSION = 'v1.47';
 function stampAppVersion() {
   document.querySelectorAll('.header-actions').forEach(host => {
     let el = host.querySelector('.app-version');
