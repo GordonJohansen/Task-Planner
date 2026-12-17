@@ -1808,6 +1808,10 @@ body.density-comfortable .checklist-item { margin-bottom: 9px; }
 .mds-h { font-family: inherit; font-size: 12.5px; padding: 4px 7px; border: 1px solid var(--border); border-radius: 7px; background: #fff; color: var(--ink); max-width: 260px; }
 .mds-note { font-size: 12px; color: var(--muted); margin-top: 5px; }
 .mds-note b { color: #b5483a; }
+.mds-note b.mds-misfit { color: #8a6d1d; }
+.mds-row.differs.act-stay { opacity: 1; border-left-color: var(--gold, #c9a84c); background: #fffaf0; }
+.md-heading-resort { flex-shrink: 0; background: transparent; border: none; cursor: pointer; line-height: 1; padding: 2px 5px; border-radius: 4px; font-size: 13px; opacity: 0.6; }
+.md-heading-resort:hover { opacity: 1; background: rgba(41,84,155,0.12); }
 .mds-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
 .mds-foot .mds-key { font-size: 12px; color: var(--muted); margin-right: auto; }
 @media (max-width: 640px) {
@@ -4944,6 +4948,7 @@ body.companion-locked { overflow: hidden; }
           <div class="md-group-actions">
             <button class="md-sort-btn" onclick="sortMindGroup('bizOps','asc')" title="Sort by next reminder — overdue first; Someday, undated and archived last">📅 By date</button>
             <button class="md-sort-btn" onclick="sortMindGroup('bizOps','desc')" title="Starred items first, then by next reminder">★ First</button>
+            <button class="md-sort-btn" onclick="openMdSort({ g: 'bizOps' })" title="Check every item here against where similar things are filed, and move any that are misfiled">🧭 Re-sort</button>
             <button class="md-archive-toggle" data-archive-toggle="bizOps" onclick="toggleArchived('bizOps')" title="Show or hide archived ideas">📦 Show Archived</button>
           </div>
         </div>
@@ -4966,6 +4971,7 @@ body.companion-locked { overflow: hidden; }
           <div class="md-group-actions">
             <button class="md-sort-btn" onclick="sortMindGroup('personal','asc')" title="Sort by next reminder — overdue first; Someday, undated and archived last">📅 By date</button>
             <button class="md-sort-btn" onclick="sortMindGroup('personal','desc')" title="Starred items first, then by next reminder">★ First</button>
+            <button class="md-sort-btn" onclick="openMdSort({ g: 'personal' })" title="Check every item here against where similar things are filed, and move any that are misfiled">🧭 Re-sort</button>
             <button class="md-archive-toggle" data-archive-toggle="personal" onclick="toggleArchived('personal')" title="Show or hide archived ideas">📦 Show Archived</button>
           </div>
         </div>
@@ -4989,6 +4995,7 @@ body.companion-locked { overflow: hidden; }
           <div class="md-group-actions">
             <button class="md-sort-btn" onclick="sortMindGroup('bizAcct','asc')" title="Sort by next reminder — overdue first; Someday, undated and archived last">📅 By date</button>
             <button class="md-sort-btn" onclick="sortMindGroup('bizAcct','desc')" title="Starred items first, then by next reminder">★ First</button>
+            <button class="md-sort-btn" onclick="openMdSort({ g: 'bizAcct' })" title="Check every item here against where similar things are filed, and move any that are misfiled">🧭 Re-sort</button>
             <button class="md-archive-toggle" data-archive-toggle="bizAcct" onclick="toggleArchived('bizAcct')" title="Show or hide archived ideas">📦 Show Archived</button>
           </div>
         </div>
@@ -5011,6 +5018,7 @@ body.companion-locked { overflow: hidden; }
           <div class="md-group-actions">
             <button class="md-sort-btn" onclick="sortMindGroup('future','asc')" title="Sort by next reminder — overdue first; Someday, undated and archived last">📅 By date</button>
             <button class="md-sort-btn" onclick="sortMindGroup('future','desc')" title="Starred items first, then by next reminder">★ First</button>
+            <button class="md-sort-btn" onclick="openMdSort({ g: 'future' })" title="Check every item here against where similar things are filed, and move any that are misfiled">🧭 Re-sort</button>
             <button class="md-archive-toggle" data-archive-toggle="future" onclick="toggleArchived('future')" title="Show or hide archived ideas">📦 Show Archived</button>
           </div>
         </div>
@@ -5034,6 +5042,7 @@ body.companion-locked { overflow: hidden; }
           <div class="md-group-actions">
             <button class="md-sort-btn" onclick="sortMindGroup('personalBuy','asc')" title="Sort by next reminder — overdue first; Someday, undated and archived last">📅 By date</button>
             <button class="md-sort-btn" onclick="sortMindGroup('personalBuy','desc')" title="Starred items first, then by next reminder">★ First</button>
+            <button class="md-sort-btn" onclick="openMdSort({ g: 'personalBuy' })" title="Check every item here against where similar things are filed, and move any that are misfiled">🧭 Re-sort</button>
             <button class="md-archive-toggle" data-archive-toggle="personalBuy" onclick="toggleArchived('personalBuy')" title="Show or hide archived ideas">📦 Show Archived</button>
           </div>
         </div>
@@ -5057,6 +5066,7 @@ body.companion-locked { overflow: hidden; }
           <div class="md-group-actions">
             <button class="md-sort-btn" onclick="sortMindGroup('futurePersonal','asc')" title="Sort by next reminder — overdue first; Someday, undated and archived last">📅 By date</button>
             <button class="md-sort-btn" onclick="sortMindGroup('futurePersonal','desc')" title="Starred items first, then by next reminder">★ First</button>
+            <button class="md-sort-btn" onclick="openMdSort({ g: 'futurePersonal' })" title="Check every item here against where similar things are filed, and move any that are misfiled">🧭 Re-sort</button>
             <button class="md-archive-toggle" data-archive-toggle="futurePersonal" onclick="toggleArchived('futurePersonal')" title="Show or hide archived ideas">📦 Show Archived</button>
           </div>
         </div>
@@ -5080,6 +5090,7 @@ body.companion-locked { overflow: hidden; }
           <div class="md-group-actions">
             <button class="md-sort-btn" onclick="sortMindGroup('bizBuy','asc')" title="Sort by next reminder — overdue first; Someday, undated and archived last">📅 By date</button>
             <button class="md-sort-btn" onclick="sortMindGroup('bizBuy','desc')" title="Starred items first, then by next reminder">★ First</button>
+            <button class="md-sort-btn" onclick="openMdSort({ g: 'bizBuy' })" title="Check every item here against where similar things are filed, and move any that are misfiled">🧭 Re-sort</button>
             <button class="md-archive-toggle" data-archive-toggle="bizBuy" onclick="toggleArchived('bizBuy')" title="Show or hide archived ideas">📦 Show Archived</button>
           </div>
         </div>
@@ -17706,7 +17717,8 @@ function mdsSuggest(text, ex, w, md) {
   let nnTot = 0; const nn = {};
   near.forEach((n, r) => { const v = n.v / (1 + r * 0.35); nn[n.e.g] = (nn[n.e.g] || 0) + v; nnTot += v; });
   const strength = Math.min(1, (near[0] ? near[0].v : 0) / 1.2);      // a close match counts for more
-  Object.keys(nn).forEach(g => { vote[g] += (nn[g] / nnTot) * (0.6 + strength); });
+  // (+1 in the share: one or two weak look-alikes are not a majority)
+  Object.keys(nn).forEach(g => { vote[g] += (nn[g] / (nnTot + 1)) * (0.6 + strength) * 1.6; });
   // rules
   let bizHint = 0;
   near.slice(0, 5).forEach(n => { bizHint += (/^(biz|future$)/.test(n.e.g) ? 1 : -1) * n.v; });
@@ -17749,6 +17761,10 @@ function mdsApply(placements, dropIds) {
     };
     dropped.forEach(id => take(id));
     placements.forEach(p => {
+      if (p.inPlace) {                     // same spot, only the wording changed
+        for (const g of MIND_DUMP_GROUPS) { const it = (data[g] || []).find(x => x && x.id === p.id); if (it) { it.text = p.text; filed++; break; } }
+        return;
+      }
       let item = p.id ? take(p.id) : null;
       if (!item) item = { rate: null, text: p.text };
       if (p.text && p.text !== item.text) item.text = p.text;
@@ -17769,19 +17785,50 @@ function mdsApply(placements, dropIds) {
   return { filed, dropped: dropped.size, made, undo };
 }
 
-let _mdsRows = [];
-function openMdSort() {
+let _mdsRows = [], _mdsScope = null;
+/* v1.50: with a scope { g, h } it re-sorts a section (or one sub-heading of
+   it) instead of Unfiltered: every item is checked against all the OTHER
+   filed items, and the ones whose suggestion differs from where they sit come
+   first. Everything starts as Keep; moving a misfiled item also teaches the
+   suggestions for next time. */
+function openMdSort(scope) {
   const md = mdIsPageOpen() ? readMindDumpFromDOM() : loadMindDump();
-  const items = (md.unfiltered || []).filter(it => it && !it.isHeading && String(it.text || '').trim() && !mdIsArchivedRate(it.rate));
-  if (!items.length) { showToast('Unfiltered Ideas is empty \u2014 nothing to sort'); return; }
+  _mdsScope = (scope && MDS_GROUPS.includes(scope.g)) ? { g: scope.g, h: String(scope.h || '').trim() } : null;
+  let items = [];
+  if (_mdsScope) {
+    let head = '', arch = false;
+    (Array.isArray(md[_mdsScope.g]) ? md[_mdsScope.g] : []).forEach(it => {
+      if (!it || typeof it !== 'object') return;
+      if (it.isHeading) { head = String(it.text || '').trim(); arch = !!it.archived; return; }
+      const t = String(it.text || '').trim();
+      if (!t || mdIsArchivedRate(it.rate) || /^\[reminder\]/i.test(t)) return;
+      if (_mdsScope.h ? head.toLowerCase() !== _mdsScope.h.toLowerCase() : arch) return;
+      items.push({ id: it.id, text: it.text, curH: head });
+    });
+  } else items = (md.unfiltered || []).filter(it => it && !it.isHeading && String(it.text || '').trim() && !mdIsArchivedRate(it.rate));
+  const where = _mdsScope ? MIND_DUMP_GROUP_LABELS[_mdsScope.g] + (_mdsScope.h ? ' \u203a ' + _mdsScope.h : '') : 'Unfiltered Ideas';
+  if (!items.length) { showToast(where + ' has nothing to sort'); return; }
   if (mdIsPageOpen()) { try { autosaveAll(); } catch (_) {} }
   const ex = mdsExamples(md), w = _jlWeigher(ex.map(e => e.t).concat(items.map(i => i.text)));
   _mdsRows = items.map(it => {
-    const s = mdsSuggest(it.text, ex, w, md);
+    const s = mdsSuggest(it.text, _mdsScope ? ex.filter(e => e.id !== it.id) : ex, w, md);
     const dupWhere = s.dup ? (MIND_DUMP_GROUP_LABELS[s.dup.e.g] + (s.dup.e.h ? ' \u203a ' + s.dup.e.h : '')) : '';
+    if (_mdsScope) {
+      const cur = { g: _mdsScope.g, h: it.curH };
+      // an identical copy filed elsewhere: point at the copy (the fix is to delete one)
+      if (s.dup && s.dup.exact) { s.g = s.dup.e.g; s.h = s.dup.e.h || ''; }
+      // same section but no clear sub-heading in mind: keep the one it has
+      const h = (s.g === cur.g && !s.h) ? cur.h : s.h;
+      // a different section is what "misfiled" means; a different sub-heading
+      // in the same section is only offered, not counted
+      const differs = s.g !== cur.g;
+      const headDiff = !differs && h.toLowerCase() !== cur.h.toLowerCase();
+      return { id: it.id, text: it.text, orig: it.text, g: s.g, h, sure: s.sure, near: s.near, dup: s.dup, dupWhere, cur, differs, headDiff, act: 'stay' };
+    }
     return { id: it.id, text: it.text, g: s.g, h: s.h, sure: s.sure, near: s.near, dup: s.dup, dupWhere,
              act: s.dup && s.dup.exact ? 'drop' : (s.dup ? 'stay' : 'file') };
   });
+  if (_mdsScope) _mdsRows.sort((a, b) => (b.differs && b.sure) - (a.differs && a.sure) || b.differs - a.differs);
   let m = document.getElementById('mds-modal');
   if (!m) {
     m = document.createElement('div');
@@ -17803,7 +17850,11 @@ function openMdSort() {
     m.querySelector('#mds-go').addEventListener('click', _mdsGo);
     m.querySelector('.mds-tools').addEventListener('click', e => {
       const b = e.target.closest('[data-all]'); if (!b) return;
-      _mdsRows.forEach(r => { if (b.dataset.all === 'stay' || r.act !== 'drop') r.act = b.dataset.all; });
+      _mdsRows.forEach(r => {
+        if (b.dataset.all === 'stay') r.act = 'stay';
+        else if (_mdsScope) { if (r.differs && !(r.dup && r.dup.exact)) r.act = 'file'; }   // identical copies are for you to delete, not move
+        else if (r.act !== 'drop') r.act = 'file';
+      });
       _mdsRender();
     });
     const list = m.querySelector('#mds-list');
@@ -17811,7 +17862,7 @@ function openMdSort() {
       const row = e.target.closest('.mds-row'); if (!row) return;
       const r = _mdsRows[+row.dataset.i]; if (!r) return;
       const g = e.target.closest('.mds-g');
-      if (g) { if (r.g !== g.dataset.g) { r.g = g.dataset.g; r.h = _mdsBestHead(r); } r.act = 'file'; _mdsRender(+row.dataset.i); return; }
+      if (g) { if (r.g !== g.dataset.g) { r.g = g.dataset.g; r.h = (_mdsScope && r.g === r.cur.g) ? r.cur.h : _mdsBestHead(r); } r.act = 'file'; _mdsRender(+row.dataset.i); return; }
       const a = e.target.closest('.mds-act');
       if (a) { r.act = a.dataset.act; _mdsRender(+row.dataset.i); }
     });
@@ -17831,11 +17882,18 @@ function openMdSort() {
       const r = _mdsRows[+row.dataset.i]; if (r) r.text = e.target.value;
     });
   }
+  m.querySelector('#mds-title').textContent = '\ud83e\udded ' + (_mdsScope ? 'Re-sort ' + where : 'Sort Unfiltered Ideas');
+  m.querySelector('.mds-hint').textContent = _mdsScope
+    ? 'Each item is checked against everything else you have filed. Those that look as if they belong somewhere else come first, with the suggested place lit. Everything starts as Keep: tap Move (or a section) for the ones to move. Moving misfiled items makes future suggestions better.'
+    : 'Each idea has a suggested section and sub-heading, learned from where you have filed things before. Tap a different section to change it; the sub-heading list follows. Nothing moves until you press the button.';
+  m.querySelector('[data-all="file"]').textContent = _mdsScope ? 'Move all suggested' : 'File all';
+  m.querySelector('[data-all="stay"]').textContent = _mdsScope ? 'Keep all' : 'Leave all';
+  m.querySelector('.mds-key').innerHTML = _mdsScope ? '<b>Move</b> puts it in the place shown \u00b7 <b>Keep</b> leaves it where it is \u00b7 <b>Delete</b> removes it' : '<b>File</b> moves it \u00b7 <b>Leave</b> keeps it in Unfiltered \u00b7 <b>Delete</b> removes it';
   _mdsRender();
   m.classList.add('open');
   m.querySelector('#mds-list').scrollTop = 0;
 }
-function closeMdSort() { const m = document.getElementById('mds-modal'); if (m) m.classList.remove('open'); _mdsRows = []; }
+function closeMdSort() { const m = document.getElementById('mds-modal'); if (m) m.classList.remove('open'); _mdsRows = []; _mdsScope = null; }
 /* Sub-heading to show after the section is changed by hand. */
 function _mdsBestHead(r) {
   const md = loadMindDump();
@@ -17853,12 +17911,18 @@ function _mdsRender(only) {
   const rowHtml = (r, i) => {
     const heads = mdsHeadings(md, r.g).concat(Array.from(pendingNew[r.g] || [])).filter((h, j, a) => a.indexOf(h) === j);
     const near = r.near ? '\u201c' + escapeHtml(r.near.t.length > 60 ? r.near.t.slice(0, 60) + '\u2026' : r.near.t) + '\u201d' : '';
-    const note = r.dup ? `<b>${r.dup.exact ? 'Already filed' : 'Looks like a duplicate'}</b> in ${escapeHtml(r.dupWhere)}${r.dup.exact ? '' : ': \u201c' + escapeHtml(r.dup.e.t.slice(0, 70)) + '\u201d'}`
+    const curTxt = r.cur ? MIND_DUMP_GROUP_LABELS[r.cur.g] + (r.cur.h ? ' \u203a ' + r.cur.h : '') : '';
+    const same = r.cur && r.g === r.cur.g && (r.h || '').toLowerCase() === (r.cur.h || '').toLowerCase();
+    const note = r.cur ? (r.differs ? `<b class="mds-misfit">${r.sure ? 'Looks misfiled' : 'Might belong elsewhere'}</b> \u2014 now in ${escapeHtml(curTxt)}` : r.headDiff ? `Right section \u2014 now ${r.cur.h ? 'under ' + escapeHtml(r.cur.h) : 'with no sub-heading'}; ${r.h ? 'could go under ' + escapeHtml(r.h) : 'could go above the sub-headings'}` : 'The suggestion agrees with where it is') +
+        (r.act === 'file' && same ? ' \u00b7 <em>no move: same place</em>' : '') +
+        (r.dup ? (r.dup.exact ? ` \u00b7 <b>The same item is also in ${escapeHtml(r.dupWhere)}</b> \u2014 Delete one of the two` : ` \u00b7 <b>Looks like</b> one in ${escapeHtml(r.dupWhere)}: \u201c${escapeHtml(r.dup.e.t.slice(0, 60))}\u201d`) : '') +
+        (r.differs && r.near && r.sure ? ' \u00b7 closest filed item: \u201c' + escapeHtml(r.near.t.slice(0, 60)) + '\u201d' : '')
+      : r.dup ? `<b>${r.dup.exact ? 'Already filed' : 'Looks like a duplicate'}</b> in ${escapeHtml(r.dupWhere)}${r.dup.exact ? '' : ': \u201c' + escapeHtml(r.dup.e.t.slice(0, 70)) + '\u201d'}`
       : (r.sure ? 'Suggested' + (near ? ' \u2014 closest filed item: ' + near : '') : 'A guess \u2014 nothing filed so far is very like it');
-    return `<div class="mds-row act-${r.act}${r.dup ? ' dup' : ''}" data-i="${i}">
+    return `<div class="mds-row act-${r.act}${r.dup ? ' dup' : ''}${r.differs ? ' differs' : ''}" data-i="${i}">
       <div class="mds-top">
         <input class="mds-text" type="text" value="${escapeHtml(r.text)}" maxlength="600" aria-label="Idea">
-        <span class="mds-acts" role="group" aria-label="What to do">${['file', 'stay', 'drop'].map(a => `<button type="button" class="mds-act${r.act === a ? ' on' : ''}" data-act="${a}">${{ file: 'File', stay: 'Leave', drop: 'Delete' }[a]}</button>`).join('')}</span>
+        <span class="mds-acts" role="group" aria-label="What to do">${['file', 'stay', 'drop'].map(a => `<button type="button" class="mds-act${r.act === a ? ' on' : ''}" data-act="${a}">${(_mdsScope ? { file: 'Move', stay: 'Keep', drop: 'Delete' } : { file: 'File', stay: 'Leave', drop: 'Delete' })[a]}</button>`).join('')}</span>
       </div>
       <div class="mds-dest">
         <span class="mds-gs" role="group" aria-label="Section">${MDS_GROUPS.map(g => `<button type="button" class="mds-g${g === r.g ? ' on' : ''}${/^(biz|future$)/.test(g) ? ' biz' : ' pers'}" data-g="${g}" title="${escapeHtml(MIND_DUMP_GROUP_LABELS[g])}">${MDS_SHORT[g]}</button>`).join('')}</span>
@@ -17873,19 +17937,27 @@ function _mdsRender(only) {
     cur.replaceWith(tmp.firstElementChild);
   } else list.innerHTML = _mdsRows.map(rowHtml).join('');
   const n = a => _mdsRows.filter(r => r.act === a).length;
-  document.getElementById('mds-count').textContent = `${_mdsRows.length} idea${_mdsRows.length === 1 ? '' : 's'} \u00b7 ${n('file')} to file \u00b7 ${n('drop')} to delete \u00b7 ${n('stay')} to leave`;
+  const verb = _mdsScope ? 'move' : 'file';
+  document.getElementById('mds-count').textContent = `${_mdsRows.length} item${_mdsRows.length === 1 ? '' : 's'}` + (_mdsScope ? ` \u00b7 ${_mdsRows.filter(r => r.differs).length} may be misfiled` : '') + ` \u00b7 ${n('file')} to ${verb} \u00b7 ${n('drop')} to delete`;
   const go = document.getElementById('mds-go');
   const f = n('file'), d = n('drop');
   go.disabled = !(f + d);
-  go.textContent = !(f + d) ? 'Nothing to do' : [f ? 'File ' + f : '', d ? 'delete ' + d : ''].filter(Boolean).join(', ').replace(/^d/, 'D');
+  go.textContent = !(f + d) ? 'Nothing to do' : [f ? (_mdsScope ? 'Move ' : 'File ') + f : '', d ? 'delete ' + d : ''].filter(Boolean).join(', ').replace(/^d/, 'D');
 }
 function _mdsGo() {
-  const place = _mdsRows.filter(r => r.act === 'file' && String(r.text || '').trim()).map(r => ({ id: r.id, text: String(r.text).trim(), g: r.g, h: r.h }));
+  const place = [];
+  _mdsRows.forEach(r => {
+    const text = String(r.text || '').trim();
+    if (!text) return;
+    const same = r.cur && r.g === r.cur.g && (r.h || '').toLowerCase() === (r.cur.h || '').toLowerCase();
+    if (r.act === 'file' && !same) place.push({ id: r.id, text, g: r.g, h: r.h });
+    else if (r.cur && r.act !== 'drop' && text !== String(r.orig || '').trim()) place.push({ id: r.id, text, inPlace: true });   // wording fixed, place kept
+  });
   const drop = _mdsRows.filter(r => r.act === 'drop').map(r => r.id);
   const res = mdsApply(place, drop);
   const m = document.getElementById('mds-modal'); if (m) m.classList.remove('open');
   _mdsRows = [];
-  const msg = '\u2713 ' + [res.filed ? 'Filed ' + res.filed : '', res.dropped ? 'deleted ' + res.dropped : ''].filter(Boolean).join(', ') + (res.made.length ? ' \u2014 new sub-heading' + (res.made.length === 1 ? '' : 's') + ': ' + res.made.map(x => x.split('|')[1]).join(', ') : '');
+  const msg = '\u2713 ' + [res.filed ? (_mdsScope ? 'Updated ' : 'Filed ') + res.filed : '', res.dropped ? 'deleted ' + res.dropped : ''].filter(Boolean).join(', ') + (res.made.length ? ' \u2014 new sub-heading' + (res.made.length === 1 ? '' : 's') + ': ' + res.made.map(x => x.split('|')[1]).join(', ') : '');
   if (res.undo) showUndoToast(msg, res.undo); else showToast(msg);
 }
 
@@ -19514,6 +19586,7 @@ function buildHeadingRow(item, currentGroup) {
     <span class="md-heading-icon">📁</span>
     <input type="text" class="md-heading-text" placeholder="Heading (e.g. Garden, Renos, Legal)…">
     <button type="button" class="md-heading-add" title="Add a task under this heading">＋</button>
+    ${MDS_GROUPS.includes(currentGroup) ? '<button type="button" class="md-heading-resort" title="Re-sort the items under this heading: check each against where similar things are filed">🧭</button>' : ''}
     <button type="button" class="md-move-up" title="Move this heading and its items up">▲</button>
     <button type="button" class="md-move-down" title="Move this heading and its items down">▼</button>
     <button type="button" class="md-heading-archive" title="${item.archived ? 'Unarchive this group' : 'Archive this group (hide long-term)'}">${item.archived ? '📤' : '📥'}</button>
@@ -19535,6 +19608,8 @@ function buildHeadingRow(item, currentGroup) {
   // Add a new task directly under this heading (inserted right after the
   // heading row, becoming the first item of its group), then focus it.
   addBtn.addEventListener('click', () => addItemUnderHeading(row, currentGroup));
+  const resortBtn = row.querySelector('.md-heading-resort');
+  if (resortBtn) resortBtn.addEventListener('click', () => openMdSort({ g: currentGroup, h: textInput.value }));
 
   // Move the whole heading-block (this heading + its items, up to the next
   // heading) up or down past the adjacent heading-block.
@@ -30586,7 +30661,7 @@ function renderInstallRow() {
    One constant, stamped into every page header at boot rather than written
    into four blocks of markup — so bumping it is a one-line change and the
    pages can never disagree about which version they are. */
-const APP_VERSION = 'v1.49';
+const APP_VERSION = 'v1.50';
 function stampAppVersion() {
   document.querySelectorAll('.header-actions').forEach(host => {
     let el = host.querySelector('.app-version');
