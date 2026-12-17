@@ -2658,9 +2658,9 @@ textarea.sbf-input { resize: vertical; line-height: 1.45; }
            machines.
 
            Requires Chromium browser (Edge, Brave, Chrome).
-           Works best when only ONE machine has the planner open at a
-           time — concurrent writes from two machines can produce
-           sync-service conflict files. ────────────────────────────── -->
+           Before each write it reads the file; if another device has
+           changed it, the two are combined piece by piece (v1.13+), and a
+           question is asked only when both changed the same thing. ────────────────────────────── -->
       <div class="cu-sidebar-title" style="margin-top:14px;">☁️ Cloud Sync</div>
       <div class="cu-hint-sm">
         Pick one JSON file inside a OneDrive (or Dropbox) folder. Reads
@@ -4630,10 +4630,13 @@ body.companion-locked { overflow: hidden; }
         between computers (home ↔ work). Same file = same data, everywhere it syncs.
       </p>
       <div style="background:#fdf6e3; border:1px solid #c9a84c; border-radius:8px; padding:12px 14px; margin:0 0 14px; font-size:13px; line-height:1.55;">
-        <strong style="color:#5a3e1b;">⚠ One machine at a time.</strong><br>
-        Sync services don't merge — they replace. If you edit on two machines simultaneously,
-        whichever saves last wins, and the other's file becomes a "CONFLICT" copy. Close the
-        planner on one machine before opening it on another for cleanest results.
+        <strong style="color:#5a3e1b;">How two devices are kept in step</strong><br>
+        Before every write the planner reads the file first. If another device has changed it since,
+        the two copies are combined piece by piece — the Mind Dump item by item — so nothing is written
+        over. You are asked only when both devices changed the same thing.<br>
+        <strong style="color:#5a3e1b;">Still best:</strong> let OneDrive finish syncing before you switch machines. If two
+        computers save within the same few seconds, before OneDrive has passed the file along, OneDrive
+        itself can keep a second copy with the computer’s name added to it.
       </div>
       <div id="sync-modal-step1">
         <ol style="margin:0 0 14px 18px; padding:0;">
@@ -4660,7 +4663,7 @@ body.companion-locked { overflow: hidden; }
         </p>
         <div style="display:flex; flex-direction:column; gap:8px;">
           <button class="btn btn-navy" onclick="syncFinishSetup('pull')" style="justify-content:flex-start; text-align:left;">
-            ⬇ <strong>Pull from cloud</strong> &nbsp;— load whatever's in this file, replacing my current local data
+            ⬇ <strong>Pull from cloud</strong> &nbsp;— load whatever's in this file, replacing my current local data (a snapshot is kept first)
             <div style="font-size:11px; color:rgba(255,255,255,0.7); margin-top:2px; margin-left:22px;">Choose this if the file already has data from another machine.</div>
           </button>
           <button class="btn btn-navy" onclick="syncFinishSetup('push')" style="justify-content:flex-start; text-align:left;">
@@ -4669,7 +4672,7 @@ body.companion-locked { overflow: hidden; }
           </button>
           <button class="btn btn-outline" onclick="syncFinishSetup('connect')" style="justify-content:flex-start; text-align:left;">
             ⟳ <strong>Just connect</strong> &nbsp;— don't do anything yet, just start syncing
-            <div style="font-size:11px; color:var(--muted); margin-top:2px; margin-left:22px;">Choose this if the file is empty / brand new.</div>
+            <div style="font-size:11px; color:var(--muted); margin-top:2px; margin-left:22px;">Choose this if the file is brand new, or already matches this computer (you've just written it with 💾 Save data to OneDrive). Anything that differs is combined at the first save, and you're asked about it.</div>
           </button>
         </div>
       </div>
@@ -8470,6 +8473,8 @@ body.daily3-popout .daily3-panel {
             try {
               const r = nativeSet.call(this, key, value);
               console.warn('[Sentry Box] Storage was full — dropped the oldest snapshot to save', key);
+              // v1.48: say so, once per session — it used to happen silently
+              if (!window._sbSnapDropTold) { window._sbSnapDropTold = true; setTimeout(() => { try { showToast('\u26a0 Storage is nearly full \u2014 the oldest snapshot was removed to make room. See Storage to archive old weeks.', 8000); } catch (_) {} }, 0); }
               return r;
             } catch (_) { /* still full — drop another */ }
           }
@@ -24710,15 +24715,22 @@ function closeSnapshotsPanel() {
 
 /* Estimate bytes used by all sb_* keys (UTF-16: ~2 bytes/char is the storage
    cost, but we report character count → bytes conservatively as length*2). */
+/* v1.48: counts everything this web address stores, not just the planner's
+   own items — the Project Tracker and anything else at the same address share
+   the one allowance. Browsers cap that allowance by characters (about 5
+   million), so characters are what is counted; the old gauge doubled them
+   against 5 MB and read about twice as full as it really was. */
+const STORAGE_CHAR_LIMIT = 5 * 1024 * 1024;
 function estimateStorageBytes() {
-  let chars = 0, sbKeys = 0, weekKeys = 0;
+  let chars = 0, plannerChars = 0, snapChars = 0, sbKeys = 0, weekKeys = 0;
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
     if (!k) continue;
-    const v = localStorage.getItem(k) || '';
-    if (k.startsWith('sb_')) { chars += k.length + v.length; sbKeys++; if (k.startsWith(STORAGE_PREFIX)) weekKeys++; }
+    const n = k.length + (localStorage.getItem(k) || '').length;
+    chars += n;
+    if (k.startsWith('sb_')) { plannerChars += n; sbKeys++; if (k.startsWith(STORAGE_PREFIX)) weekKeys++; if (k === 'sb_auto_backups') snapChars += n; }
   }
-  return { bytes: chars * 2, sbKeys, weekKeys };
+  return { bytes: chars, chars, plannerChars, snapChars, otherChars: chars - plannerChars, sbKeys, weekKeys };
 }
 function _fmtBytes(b) {
   if (b < 1024) return b + ' B';
@@ -24741,17 +24753,18 @@ function closeStoragePanel() {
 
 function renderStoragePanel() {
   const est = estimateStorageBytes();
-  const LIMIT = 5 * 1024 * 1024; // assume ~5 MB ceiling for the gauge
-  const pct = Math.min(100, Math.round(est.bytes / LIMIT * 100));
+  const pct = Math.min(100, Math.round(est.chars / STORAGE_CHAR_LIMIT * 100));
   const gauge = document.getElementById('storage-gauge');
   const stats = document.getElementById('storage-stats');
   if (gauge) {
     const color = pct < 60 ? 'var(--navy)' : (pct < 85 ? '#c98b2e' : '#b94a4a');
     gauge.innerHTML = `<div class="sg-bar"><div class="sg-fill" style="width:${pct}%; background:${color};"></div></div>
-      <div class="sg-label">${_fmtBytes(est.bytes)} used · about ${pct}% of a typical browser limit</div>`;
+      <div class="sg-label">about ${pct}% of this browser\u2019s storage for the planner\u2019s web address is in use</div>`;
   }
   if (stats) {
-    stats.textContent = `${est.weekKeys} weeks stored · ${est.sbKeys} data items total`;
+    const m = n => n >= 1e5 ? (n / 1e6).toFixed(1) + ' million' : Math.max(1, Math.round(n / 1000)) + ' thousand';
+    stats.textContent = `${est.weekKeys} weeks stored · planner ${m(est.plannerChars)} characters (snapshots ${m(est.snapChars)} of that)` +
+      (est.otherChars > 1000 ? ` · other apps at this address ${m(est.otherChars)}` : '') + ` · limit about ${m(STORAGE_CHAR_LIMIT)}`;
   }
   // Default the archive cutoff to ~1 year ago (start of that week)
   const cutEl = document.getElementById('storage-cutoff');
@@ -30277,7 +30290,7 @@ function renderInstallRow() {
    One constant, stamped into every page header at boot rather than written
    into four blocks of markup — so bumping it is a one-line change and the
    pages can never disagree about which version they are. */
-const APP_VERSION = 'v1.47';
+const APP_VERSION = 'v1.48';
 function stampAppVersion() {
   document.querySelectorAll('.header-actions').forEach(host => {
     let el = host.querySelector('.app-version');
