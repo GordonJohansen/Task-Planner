@@ -1777,6 +1777,45 @@ body.density-comfortable .checklist-item { margin-bottom: 9px; }
 .cs-item em { font-size: 11.5px; color: #8a6d1d; font-style: normal; }
 .cs-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 10px; margin-top: 8px; }
 .cs-foot .cs-count { margin-right: auto; font-size: 12.5px; color: var(--muted); }
+/* v1.49 — Sort Unfiltered */
+#mds-modal { z-index: 4700; align-items: flex-start; padding-top: 4vh; }
+#mds-modal .modal { max-width: 860px; width: 96%; max-height: 90vh; display: flex; flex-direction: column; border-top: 4px solid var(--gold); }
+.mds-hint { font-size: 12.5px; color: var(--muted); margin: 0 0 8px; line-height: 1.5; }
+.mds-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.mds-tools #mds-count { font-size: 12.5px; color: var(--muted); margin-right: auto; }
+.mds-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; border: 1px solid var(--border); border-radius: 9px; }
+.mds-row { padding: 9px 12px; border-bottom: 1px solid var(--sky-light); border-left: 4px solid var(--navy-light, #3a6bbf); }
+.mds-row.act-stay { border-left-color: #c8d3e0; opacity: .7; }
+.mds-row.act-drop { border-left-color: #b5483a; background: #fdf3f1; }
+.mds-row.act-drop .mds-text { text-decoration: line-through; color: var(--muted); }
+.mds-row.act-stay .mds-dest, .mds-row.act-drop .mds-dest { opacity: .45; }
+.mds-top { display: flex; gap: 8px; align-items: center; }
+.mds-text { flex: 1; min-width: 0; font-family: inherit; font-size: 14px; padding: 6px 9px; border: 1px solid var(--border); border-radius: 7px; color: var(--ink); background: #fff; }
+.mds-text:focus, .mds-h:focus { outline: none; border-color: var(--navy); }
+.mds-acts { display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; flex-shrink: 0; }
+.mds-act { border: none; background: #fff; font-family: inherit; font-size: 12px; font-weight: 600; color: var(--muted); padding: 5px 9px; cursor: pointer; }
+.mds-act + .mds-act { border-left: 1px solid var(--border); }
+.mds-act.on[data-act="file"] { background: var(--navy); color: #fff; }
+.mds-act.on[data-act="stay"] { background: #e8edf3; color: var(--ink); }
+.mds-act.on[data-act="drop"] { background: #b5483a; color: #fff; }
+.mds-dest { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 7px; }
+.mds-gs { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.mds-g { border: 1px solid var(--border); background: #fff; font-family: inherit; font-size: 12px; padding: 3px 9px; border-radius: 12px; cursor: pointer; color: var(--ink); }
+.mds-g.biz { border-color: #c8d3e0; }
+.mds-g.pers { border-color: #e3cf8f; }
+.mds-g.on.biz { background: var(--navy); border-color: var(--navy); color: #fff; }
+.mds-g.on.pers { background: var(--gold, #c9a84c); border-color: var(--gold, #c9a84c); color: #fff; }
+.mds-h { font-family: inherit; font-size: 12.5px; padding: 4px 7px; border: 1px solid var(--border); border-radius: 7px; background: #fff; color: var(--ink); max-width: 260px; }
+.mds-note { font-size: 12px; color: var(--muted); margin-top: 5px; }
+.mds-note b { color: #b5483a; }
+.mds-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.mds-foot .mds-key { font-size: 12px; color: var(--muted); margin-right: auto; }
+@media (max-width: 640px) {
+  .mds-top { flex-wrap: wrap; }
+  .mds-text { flex-basis: 100%; }
+  .mds-h { max-width: 100%; flex: 1 1 100%; }
+  .mds-foot .mds-key { display: none; }
+}
 /* v1.45 — ＋ Add on every checklist section heading, with suggestions */
 .chk-ed-addhere { border: 1px solid var(--border); background: #fff; color: var(--navy); font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 6px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
 .chk-ed-addhere:hover, .chk-ed-addhere:focus-visible { background: var(--navy); border-color: var(--navy); color: #fff; outline: none; }
@@ -4874,13 +4913,14 @@ body.companion-locked { overflow: hidden; }
         <div class="md-group-header">
           <h2 class="md-group-title">💡 Unfiltered Ideas</h2>
           <div class="md-group-actions">
+            <button class="md-sort-btn" onclick="openMdSort()" title="Suggest a section and sub-heading for every idea here, learned from where you have filed things before">🧭 Sort all</button>
             <button class="md-sort-btn" onclick="openKeepBridge()" title="Paste or dictate a Google Keep note — each line lands here">📝 Import from Keep</button>
             <button class="md-sort-btn" onclick="sortMindGroup('unfiltered','asc')" title="Sort by next reminder — overdue first; Someday, undated and archived last">📅 By date</button>
             <button class="md-sort-btn" onclick="sortMindGroup('unfiltered','desc')" title="Starred items first, then by next reminder">★ First</button>
             <button class="md-archive-toggle" data-archive-toggle="unfiltered" onclick="toggleArchived('unfiltered')" title="Show or hide archived ideas">📦 Show Archived</button>
           </div>
         </div>
-        <p class="md-side-hint">Raw ideas from Google Keep. File a keeper with one click on a <em>→</em> button (or <em>Move…</em> for any other section); <em>✕</em> deletes it. Both can be undone. Paste a whole list into any row and each line becomes its own idea; a line already in your lists is left out, and a row marked <em>≈</em> duplicates something you already have.</p>
+        <p class="md-side-hint">Raw ideas from Google Keep. <em>🧭 Sort all</em> suggests a section and sub-heading for every one at once. Or file a keeper with one click on a <em>→</em> button (or <em>Move…</em> for any other section); <em>✕</em> deletes it. Both can be undone. Paste a whole list into any row and each line becomes its own idea; a line already in your lists is left out, and a row marked <em>≈</em> duplicates something you already have.</p>
         <div class="md-col-header">
           <div class="md-col-select">Select</div>
           <div class="md-col-done">Done</div>
@@ -6150,6 +6190,7 @@ textarea.jl-f { resize: vertical; line-height: 1.45; }
   .jl-rv .jl-rv-text { grid-column: 2 / -1; }
   .jl-rv .jl-rv-h { grid-column: 2; }
 }
+.keep-item-head { font-family: inherit; font-size: 12px; padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: #fff; max-width: 220px; }
 .keep-textarea {
   width: 100%; box-sizing: border-box; font-family: inherit; font-size: 14px; line-height: 1.5;
   padding: 11px; border: 1px solid var(--border); border-radius: 8px; resize: vertical; color: var(--ink);
@@ -17606,6 +17647,248 @@ function jlExport(kind) {
   showToast(kind === 'doc' ? '⬇ Word document downloaded' : '⬇ Text file downloaded');
 }
 
+/* ══════════════════════════════════════════════════════════════════════
+   v1.49 — SORT UNFILTERED: suggest a section and sub-heading for each idea
+   Learns from where you have already filed things: each idea is compared
+   with every filed item (the same word-matching the Job Log uses), the
+   closest ones vote for their section and sub-heading, and a few plain
+   rules add weight — "buy", "order" → Items to Buy; "maybe", "idea",
+   "could" → Ideas for the Future; bookkeeping and tax words → Accounting;
+   home and family words → Personal. Nothing is filed until you approve it.
+   ══════════════════════════════════════════════════════════════════════ */
+const MDS_GROUPS = ['bizOps', 'bizAcct', 'future', 'bizBuy', 'personal', 'futurePersonal', 'personalBuy'];
+const MDS_SHORT = { bizOps: 'Biz task', bizAcct: 'Accounting', future: 'Biz idea', bizBuy: 'Biz buy', personal: 'Personal', futurePersonal: 'Pers. idea', personalBuy: 'Pers. buy' };
+const MDS_RULES = [
+  { re: /^\s*(buy|order|purchase)\b/i, add: { bizBuy: 1.5, personalBuy: 1.5 } },
+  { re: /^\s*(get|pick up|replace|grab)\b|\b(buy|purchase|need (a|new|more)|out of)\b/i, add: { bizBuy: 0.9, personalBuy: 0.9 } },
+  { re: /\b(idea|ideas|maybe|could|consider|someday|some day|what if|look into|explore|might|possibly|think about|would be nice|wish)\b/i, add: { future: 0.8, futurePersonal: 0.8 } },
+  { re: /\b(gst|cra|tax(es)?|t2|t4s?|payroll|reconcil\w*|bank|banking|quickbooks|qbo|invoices?|journal|ledger|accounts? (payable|receivable)|deposit|statements?|audit|bookkeep\w*|accountant|carm|year[- ]end|cheques?|credit cards?)\b/i, add: { bizAcct: 1.4 } },
+  { re: /\b(home|house|yard|garden|lawn|car|truck|camper|rv|doctor|dentist|family|wife|daughters?|grand\w*|birthday|christmas|personal|vacation|holiday|trip|cabin|cottage|health|gym|kitchen|bathroom|garage|furnace)\b/i, add: { personal: 0.8, futurePersonal: 0.5, personalBuy: 0.5 } },
+  { re: /\b(store|staff|customers?|suppliers?|distributors?|orders?|inventory|stock|shelv\w*|sentry box|sb|games?|website|pos|tills?|shipping|events?|tournament)\b/i, add: { bizOps: 0.7, future: 0.4, bizBuy: 0.3 } }
+];
+/* Every filed item with its section and sub-heading. */
+function mdsExamples(md) {
+  const out = [];
+  MDS_GROUPS.forEach(g => {
+    let head = '', headArch = false;
+    (Array.isArray(md[g]) ? md[g] : []).forEach(it => {
+      if (!it || typeof it !== 'object') return;
+      if (it.isHeading) { head = String(it.text || '').trim(); headArch = !!it.archived; return; }
+      const t = String(it.text || '').trim();
+      if (!t || /^\[reminder\]/i.test(t)) return;          // copies the planner made from reminders, not filing choices
+      out.push({ g, h: headArch ? '' : head, t, k: jlTokens(t), id: it.id });
+    });
+  });
+  return out;
+}
+/* Live sub-headings of a section (not archived), in order. */
+function mdsHeadings(md, g) {
+  return (Array.isArray(md[g]) ? md[g] : []).filter(it => it && it.isHeading && !it.archived && String(it.text || '').trim()).map(it => String(it.text).trim());
+}
+/* → { g, h, score, near, dup } for one idea. `ex` from mdsExamples, `w` a weigher. */
+function mdsSuggest(text, ex, w, md) {
+  const k = jlTokens(text), key = _jlNorm(text);
+  const sims = [];
+  let dup = null;
+  ex.forEach(e => {
+    if (_jlNorm(e.t) === key) { dup = dup || { e, exact: true }; return; }
+    const s = _jlSim(k, e.k, w);
+    const v = s.score + s.both;
+    if (v > 0) sims.push({ e, v, s });
+    if (!dup && s.score >= 0.8 && s.both >= 0.6) dup = { e, exact: false };
+  });
+  sims.sort((a, b) => b.v - a.v);
+  const near = sims.slice(0, 7);
+  const vote = {};
+  MDS_GROUPS.forEach(g => { vote[g] = 0; });
+  // the closest filed items vote, as shares adding up to 1, so a long list
+  // of weak look-alikes cannot outvote a clear word such as "GST" or "buy"
+  let nnTot = 0; const nn = {};
+  near.forEach((n, r) => { const v = n.v / (1 + r * 0.35); nn[n.e.g] = (nn[n.e.g] || 0) + v; nnTot += v; });
+  const strength = Math.min(1, (near[0] ? near[0].v : 0) / 1.2);      // a close match counts for more
+  Object.keys(nn).forEach(g => { vote[g] += (nn[g] / nnTot) * (0.6 + strength); });
+  // rules
+  let bizHint = 0;
+  near.slice(0, 5).forEach(n => { bizHint += (/^(biz|future$)/.test(n.e.g) ? 1 : -1) * n.v; });
+  MDS_RULES.forEach(r => { if (r.re.test(text)) Object.keys(r.add).forEach(g => { vote[g] += r.add[g]; }); });
+  // a buy/idea rule picks the business or personal side from the neighbours
+  const ranked = MDS_GROUPS.slice().sort((a, b) => vote[b] - vote[a]);
+  let g = ranked[0];
+  const pair = { bizBuy: 'personalBuy', personalBuy: 'bizBuy', future: 'futurePersonal', futurePersonal: 'future' };
+  if (pair[g] && Math.abs(vote[g] - vote[pair[g]]) < 0.35 && bizHint !== 0) g = /^(biz|future$)/.test(g) === (bizHint > 0) ? g : pair[g];
+  const total = MDS_GROUPS.reduce((s, x) => s + vote[x], 0);
+  const share = total ? vote[g] / total : 0;
+  // sub-heading: the closest filed items in that section vote, and a heading
+  // whose own words appear in the idea counts strongly
+  const heads = md ? mdsHeadings(md, g) : [];
+  const hv = {};
+  sims.filter(n => n.e.g === g && n.e.h && n.v >= 0.3).slice(0, 5).forEach((n, r) => { hv[n.e.h] = (hv[n.e.h] || 0) + n.v / (1 + r * 0.35); });
+  heads.forEach(h => { const ht = jlTokens(h).filter(t => t.length >= 3); if (ht.length && ht.some(t => k.includes(t))) hv[h] = (hv[h] || 0) + 0.9; });
+  let h = '';
+  const hr = Object.entries(hv).filter(([x]) => !heads.length || heads.includes(x)).sort((a, b) => b[1] - a[1]);
+  if (hr.length && hr[0][1] >= 0.6) h = hr[0][0];
+  return { g, h, sure: share >= 0.45 && vote[g] >= 1, near: near[0] ? near[0].e : null, dup };
+}
+
+/* Put items into a section, under a sub-heading ('' = above the first
+   sub-heading), creating the sub-heading if it is new. `moveIds` are items
+   taken out of where they are now (Unfiltered); `dropIds` are deleted.
+   One change, one Undo. → { filed, dropped, undo } */
+function mdsApply(placements, dropIds) {
+  const moved = new Set(), dropped = new Set(dropIds || []);
+  let before = null, filed = 0, made = [];
+  mdEditData(data => {
+    before = JSON.stringify(data);
+    const take = id => {
+      for (const g of MIND_DUMP_GROUPS) {
+        const arr = Array.isArray(data[g]) ? data[g] : [];
+        const i = arr.findIndex(it => it && it.id === id);
+        if (i !== -1) return arr.splice(i, 1)[0];
+      }
+      return null;
+    };
+    dropped.forEach(id => take(id));
+    placements.forEach(p => {
+      let item = p.id ? take(p.id) : null;
+      if (!item) item = { rate: null, text: p.text };
+      if (p.text && p.text !== item.text) item.text = p.text;
+      if (!Array.isArray(data[p.g])) data[p.g] = [];
+      const arr = data[p.g];
+      const h = String(p.h || '').trim();
+      if (h && !arr.some(it => it && it.isHeading && String(it.text || '').trim().toLowerCase() === h.toLowerCase())) {
+        arr.push({ isHeading: true, text: h, collapsed: false, archived: false });
+        made.push(p.g + '|' + h);
+      }
+      _spliceUnderHeading(arr, item, h);
+      if (p.id) moved.add(p.id);
+      filed++;
+    });
+    if (!filed && !dropped.size) return false;
+  });
+  const undo = before ? () => { mdEditData(data => { const b = JSON.parse(before); Object.keys(b).forEach(g => { data[g] = b[g]; }); }); } : null;
+  return { filed, dropped: dropped.size, made, undo };
+}
+
+let _mdsRows = [];
+function openMdSort() {
+  const md = mdIsPageOpen() ? readMindDumpFromDOM() : loadMindDump();
+  const items = (md.unfiltered || []).filter(it => it && !it.isHeading && String(it.text || '').trim() && !mdIsArchivedRate(it.rate));
+  if (!items.length) { showToast('Unfiltered Ideas is empty \u2014 nothing to sort'); return; }
+  if (mdIsPageOpen()) { try { autosaveAll(); } catch (_) {} }
+  const ex = mdsExamples(md), w = _jlWeigher(ex.map(e => e.t).concat(items.map(i => i.text)));
+  _mdsRows = items.map(it => {
+    const s = mdsSuggest(it.text, ex, w, md);
+    const dupWhere = s.dup ? (MIND_DUMP_GROUP_LABELS[s.dup.e.g] + (s.dup.e.h ? ' \u203a ' + s.dup.e.h : '')) : '';
+    return { id: it.id, text: it.text, g: s.g, h: s.h, sure: s.sure, near: s.near, dup: s.dup, dupWhere,
+             act: s.dup && s.dup.exact ? 'drop' : (s.dup ? 'stay' : 'file') };
+  });
+  let m = document.getElementById('mds-modal');
+  if (!m) {
+    m = document.createElement('div');
+    m.className = 'modal-overlay'; m.id = 'mds-modal';
+    m.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mds-title">
+        <div class="modal-head"><h2 class="modal-title" id="mds-title">\ud83e\udded Sort Unfiltered Ideas</h2><button class="modal-close" type="button" aria-label="Close" onclick="closeMdSort()">\u2715</button></div>
+        <p class="mds-hint">Each idea has a suggested section and sub-heading, learned from where you have filed things before. Tap a different section to change it; the sub-heading list follows. Nothing moves until you press the button.</p>
+        <div class="mds-tools"><span id="mds-count"></span>
+          <button type="button" class="btn btn-outline btn-sm" data-all="file">File all</button>
+          <button type="button" class="btn btn-outline btn-sm" data-all="stay">Leave all</button></div>
+        <div class="mds-list" id="mds-list"></div>
+        <div class="mds-foot"><span class="mds-key"><b>File</b> moves it \u00b7 <b>Leave</b> keeps it in Unfiltered \u00b7 <b>Delete</b> removes it</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeMdSort()">Cancel</button>
+          <button type="button" class="btn btn-gold btn-sm" id="mds-go">File</button></div>
+      </div>`;
+    document.body.appendChild(m);
+    m.addEventListener('mousedown', e => { if (e.target === m) closeMdSort(); });
+    m.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMdSort(); } });
+    m.querySelector('#mds-go').addEventListener('click', _mdsGo);
+    m.querySelector('.mds-tools').addEventListener('click', e => {
+      const b = e.target.closest('[data-all]'); if (!b) return;
+      _mdsRows.forEach(r => { if (b.dataset.all === 'stay' || r.act !== 'drop') r.act = b.dataset.all; });
+      _mdsRender();
+    });
+    const list = m.querySelector('#mds-list');
+    list.addEventListener('click', e => {
+      const row = e.target.closest('.mds-row'); if (!row) return;
+      const r = _mdsRows[+row.dataset.i]; if (!r) return;
+      const g = e.target.closest('.mds-g');
+      if (g) { if (r.g !== g.dataset.g) { r.g = g.dataset.g; r.h = _mdsBestHead(r); } r.act = 'file'; _mdsRender(+row.dataset.i); return; }
+      const a = e.target.closest('.mds-act');
+      if (a) { r.act = a.dataset.act; _mdsRender(+row.dataset.i); }
+    });
+    list.addEventListener('change', e => {
+      const row = e.target.closest('.mds-row'); if (!row) return;
+      const r = _mdsRows[+row.dataset.i]; if (!r) return;
+      if (e.target.matches('.mds-h')) {
+        if (e.target.value === '__new') {
+          const name = (prompt('Name of the new sub-heading in ' + MIND_DUMP_GROUP_LABELS[r.g] + ':') || '').trim().slice(0, 80);
+          if (name) r.h = name;
+        } else r.h = e.target.value;
+        r.act = 'file'; _mdsRender(+row.dataset.i);
+      }
+    });
+    list.addEventListener('input', e => {
+      const row = e.target.closest('.mds-row'); if (!row || !e.target.matches('.mds-text')) return;
+      const r = _mdsRows[+row.dataset.i]; if (r) r.text = e.target.value;
+    });
+  }
+  _mdsRender();
+  m.classList.add('open');
+  m.querySelector('#mds-list').scrollTop = 0;
+}
+function closeMdSort() { const m = document.getElementById('mds-modal'); if (m) m.classList.remove('open'); _mdsRows = []; }
+/* Sub-heading to show after the section is changed by hand. */
+function _mdsBestHead(r) {
+  const md = loadMindDump();
+  const ex = mdsExamples(md).filter(e => e.g === r.g);
+  if (!ex.length) return '';
+  const w = _jlWeigher(ex.map(e => e.t));
+  const s = mdsSuggest(r.text, ex, w, md);
+  return s.g === r.g ? s.h : '';
+}
+function _mdsRender(only) {
+  const list = document.getElementById('mds-list'); if (!list) return;
+  const md = loadMindDump();
+  const pendingNew = {};
+  _mdsRows.forEach(r => { if (r.act === 'file' && r.h && !mdsHeadings(md, r.g).includes(r.h)) (pendingNew[r.g] = pendingNew[r.g] || new Set()).add(r.h); });
+  const rowHtml = (r, i) => {
+    const heads = mdsHeadings(md, r.g).concat(Array.from(pendingNew[r.g] || [])).filter((h, j, a) => a.indexOf(h) === j);
+    const near = r.near ? '\u201c' + escapeHtml(r.near.t.length > 60 ? r.near.t.slice(0, 60) + '\u2026' : r.near.t) + '\u201d' : '';
+    const note = r.dup ? `<b>${r.dup.exact ? 'Already filed' : 'Looks like a duplicate'}</b> in ${escapeHtml(r.dupWhere)}${r.dup.exact ? '' : ': \u201c' + escapeHtml(r.dup.e.t.slice(0, 70)) + '\u201d'}`
+      : (r.sure ? 'Suggested' + (near ? ' \u2014 closest filed item: ' + near : '') : 'A guess \u2014 nothing filed so far is very like it');
+    return `<div class="mds-row act-${r.act}${r.dup ? ' dup' : ''}" data-i="${i}">
+      <div class="mds-top">
+        <input class="mds-text" type="text" value="${escapeHtml(r.text)}" maxlength="600" aria-label="Idea">
+        <span class="mds-acts" role="group" aria-label="What to do">${['file', 'stay', 'drop'].map(a => `<button type="button" class="mds-act${r.act === a ? ' on' : ''}" data-act="${a}">${{ file: 'File', stay: 'Leave', drop: 'Delete' }[a]}</button>`).join('')}</span>
+      </div>
+      <div class="mds-dest">
+        <span class="mds-gs" role="group" aria-label="Section">${MDS_GROUPS.map(g => `<button type="button" class="mds-g${g === r.g ? ' on' : ''}${/^(biz|future$)/.test(g) ? ' biz' : ' pers'}" data-g="${g}" title="${escapeHtml(MIND_DUMP_GROUP_LABELS[g])}">${MDS_SHORT[g]}</button>`).join('')}</span>
+        <select class="mds-h" aria-label="Sub-heading"><option value="">\u2014 no sub-heading \u2014</option>${heads.map(h => `<option${h === r.h ? ' selected' : ''}>${escapeHtml(h)}</option>`).join('')}<option value="__new">\uff0b New sub-heading\u2026</option></select>
+      </div>
+      <div class="mds-note">${note}</div>
+    </div>`;
+  };
+  if (typeof only === 'number' && list.querySelector(`.mds-row[data-i="${only}"]`)) {
+    const cur = list.querySelector(`.mds-row[data-i="${only}"]`);
+    const tmp = document.createElement('div'); tmp.innerHTML = rowHtml(_mdsRows[only], only);
+    cur.replaceWith(tmp.firstElementChild);
+  } else list.innerHTML = _mdsRows.map(rowHtml).join('');
+  const n = a => _mdsRows.filter(r => r.act === a).length;
+  document.getElementById('mds-count').textContent = `${_mdsRows.length} idea${_mdsRows.length === 1 ? '' : 's'} \u00b7 ${n('file')} to file \u00b7 ${n('drop')} to delete \u00b7 ${n('stay')} to leave`;
+  const go = document.getElementById('mds-go');
+  const f = n('file'), d = n('drop');
+  go.disabled = !(f + d);
+  go.textContent = !(f + d) ? 'Nothing to do' : [f ? 'File ' + f : '', d ? 'delete ' + d : ''].filter(Boolean).join(', ').replace(/^d/, 'D');
+}
+function _mdsGo() {
+  const place = _mdsRows.filter(r => r.act === 'file' && String(r.text || '').trim()).map(r => ({ id: r.id, text: String(r.text).trim(), g: r.g, h: r.h }));
+  const drop = _mdsRows.filter(r => r.act === 'drop').map(r => r.id);
+  const res = mdsApply(place, drop);
+  const m = document.getElementById('mds-modal'); if (m) m.classList.remove('open');
+  _mdsRows = [];
+  const msg = '\u2713 ' + [res.filed ? 'Filed ' + res.filed : '', res.dropped ? 'deleted ' + res.dropped : ''].filter(Boolean).join(', ') + (res.made.length ? ' \u2014 new sub-heading' + (res.made.length === 1 ? '' : 's') + ': ' + res.made.map(x => x.split('|')[1]).join(', ') : '');
+  if (res.undo) showUndoToast(msg, res.undo); else showToast(msg);
+}
+
 const KEEP_BRIDGE_DEFAULT_GROUP = 'unfiltered';   // v1.9: Keep imports land in Unfiltered Ideas
 const KEEP_BRIDGE_EXPORT_GROUP = 'future';        // export still defaults to Business ideas
 
@@ -17635,7 +17918,7 @@ function openKeepBridge() {
           <textarea id="keep-in-text" class="keep-textarea" rows="8" placeholder="Line one becomes a task&#10;Line two becomes a task&#10;…"></textarea>
           <div class="keep-row">
             <label for="keep-in-group">Send all to:</label>
-            <select id="keep-in-group" class="keep-select">${_keepDestOptions()}</select>
+            <select id="keep-in-group" class="keep-select">${_keepDestOptions(undefined, true)}</select>
           </div>
           <label class="keep-check"><input type="checkbox" id="keep-in-strip-bullets" checked> Strip leading bullets / dashes / checkboxes</label>
           <label class="keep-check"><input type="checkbox" id="keep-in-skip-dupes" checked> Leave out lines that are already in my lists</label>
@@ -17674,7 +17957,8 @@ function openKeepBridge() {
       const r = _keepRows[i];
       if (!r) return;
       if (t.dataset.k === 'chk') { r.checked = t.checked; r.touchedCheck = true; }
-      if (t.dataset.k === 'dest') { r.dest = t.value; r.touched = true; }
+      if (t.dataset.k === 'dest') { r.dest = t.value; r.touched = true; r.head = ''; r.touchedHead = true; _keepUpdatePreview(); return; }
+      if (t.dataset.k === 'head') { r.head = t.value; r.touchedHead = true; }
       const row = t.closest('.keep-item'); if (row) row.classList.toggle('off', !r.checked);
       _keepCountLine();
     });
@@ -17726,9 +18010,9 @@ function _keepSkipDupes() {
    business or personal list. */
 const KEEP_PROMISE_DESTS = { 'promise:business': 'Promises Made \u2014 Business', 'promise:personal': 'Promises Made \u2014 Personal' };
 function _keepDestLabel(d) { return d === 'joblog' ? 'Job Log' : (KEEP_PROMISE_DESTS[d] || MIND_DUMP_GROUP_LABELS[d] || d); }
-function _keepDestOptions(selected) {
+function _keepDestOptions(selected, withSuggest) {
   const opt = (v, l) => `<option value="${v}"${v === selected ? ' selected' : ''}>${escapeHtml(l)}</option>`;
-  return '<optgroup label="Mind Dump">' + MIND_DUMP_GROUPS.map(g => opt(g, MIND_DUMP_GROUP_LABELS[g])).join('') + '</optgroup>' +
+  return (withSuggest ? opt('__suggest', '\ud83e\udded Suggest a section for each line') : '') + '<optgroup label="Mind Dump">' + MIND_DUMP_GROUPS.map(g => opt(g, MIND_DUMP_GROUP_LABELS[g])).join('') + '</optgroup>' +
          '<optgroup label="Promises Made">' + Object.keys(KEEP_PROMISE_DESTS).map(d => opt(d, KEEP_PROMISE_DESTS[d])).join('') + '</optgroup>' +
          '<optgroup label="Not a task">' + opt('joblog', 'Job Log \u2014 jobs I do') + '</optgroup>';
 }
@@ -17765,14 +18049,19 @@ function _keepUpdatePreview() {
   const prev = new Map();
   _keepRows.forEach(r => { if (!prev.has(r.key)) prev.set(r.key, r); });
   const where = _keepWhereAlready(), seen = new Set();
+  // v1.49: "Suggest a section for each line" — the same suggestions as Sort all
+  let sug = null;
+  if (all === '__suggest') { try { const md = loadMindDump(), ex = mdsExamples(md); const lines = _keepParseLines(); const w = _jlWeigher(ex.map(e => e.t).concat(lines)); sug = t => mdsSuggest(t, ex, w, md); } catch (_) { sug = null; } }
   _keepRows = _keepParseLines().map(text => {
     const key = mdNormText(text);
     const dupe = where.get(key) || (seen.has(key) ? 'this list already' : '');
     seen.add(key);
     const p = prev.get(key) || {};
+    const sg = (!p.touched && sug) ? sug(text) : null;
     return {
       text, key, dupe,
-      dest: p.touched ? p.dest : all, touched: !!p.touched,
+      dest: p.touched ? p.dest : (sg ? sg.g : (all === '__suggest' ? KEEP_BRIDGE_DEFAULT_GROUP : all)), touched: !!p.touched,
+      head: p.touchedHead ? p.head : (sg ? sg.h : ''), touchedHead: !!p.touchedHead,
       checked: p.touchedCheck ? p.checked : !(dupe && _keepSkipDupes()), touchedCheck: !!p.touchedCheck
     };
   });
@@ -17780,6 +18069,7 @@ function _keepUpdatePreview() {
     `<div class="keep-item${r.checked ? '' : ' off'}">` +
       `<label class="keep-item-main"><input type="checkbox" data-k="chk" data-i="${i}"${r.checked ? ' checked' : ''}><span class="keep-item-text">${escapeHtml(r.text)}</span></label>` +
       `<select class="keep-item-dest" data-k="dest" data-i="${i}" aria-label="Send this line to">${_keepDestOptions(r.dest)}</select>` +
+      (MDS_GROUPS.includes(r.dest) ? (() => { const hs = mdsHeadings(loadMindDump(), r.dest); return hs.length ? `<select class="keep-item-head" data-k="head" data-i="${i}" aria-label="Sub-heading"><option value="">\u2014 no sub-heading \u2014</option>${hs.map(h => `<option${h === r.head ? ' selected' : ''}>${escapeHtml(h)}</option>`).join('')}</select>` : ''; })() : '') +
       (r.dupe ? `<div class="keep-item-dupe">Already in ${escapeHtml(r.dupe)}</div>` : '') +
     `</div>`).join('');
   if (bulk) bulk.style.display = _keepRows.length > 1 ? '' : 'none';
@@ -17816,8 +18106,14 @@ function keepBridgeImport() {
   if (!rows.length) { showToast('\u26a0 Nothing is ticked'); return; }
   // Group by destination, keeping the pasted order within each.
   const byDest = new Map();
-  rows.forEach(r => { if (!byDest.has(r.dest)) byDest.set(r.dest, []); byDest.get(r.dest).push(r.text); });
   const undos = [], parts = [];
+  // v1.49: lines with a sub-heading go straight under it
+  const underHead = rows.filter(r => r.head && MDS_GROUPS.includes(r.dest));
+  if (underHead.length) {
+    const res = mdsApply(underHead.map(r => ({ text: r.text, g: r.dest, h: r.head })), []);
+    if (res.filed) { parts.push(res.filed + ' under sub-headings'); if (res.undo) undos.push(res.undo); }
+  }
+  rows.filter(r => !underHead.includes(r)).forEach(r => { if (!byDest.has(r.dest)) byDest.set(r.dest, []); byDest.get(r.dest).push(r.text); });
   let promisesTouched = false;
   byDest.forEach((lines, dest) => {
     if (dest === 'joblog') {
@@ -30290,7 +30586,7 @@ function renderInstallRow() {
    One constant, stamped into every page header at boot rather than written
    into four blocks of markup — so bumping it is a one-line change and the
    pages can never disagree about which version they are. */
-const APP_VERSION = 'v1.48';
+const APP_VERSION = 'v1.49';
 function stampAppVersion() {
   document.querySelectorAll('.header-actions').forEach(host => {
     let el = host.querySelector('.app-version');
