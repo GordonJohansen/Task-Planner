@@ -16912,7 +16912,17 @@ const _jlShut = new Set();          // collapsed headings / sub-headings, this s
 function loadJobLog() {
   try {
     const a = JSON.parse(localStorage.getItem(JOB_LOG_KEY) || '[]');
-    return Array.isArray(a) ? a.filter(j => j && typeof j === 'object' && !Array.isArray(j) && typeof j.id === 'string') : [];
+    if (!Array.isArray(a)) return [];
+    // v1.51: every field forced to the shape the code expects, so a damaged or
+    // hand-made file (sync, backup) can neither break the list nor put markup
+    // into an export
+    const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+    return a.filter(j => j && typeof j === 'object' && !Array.isArray(j) && typeof j.id === 'string' && j.id && typeof j.text === 'string')
+      .map(j => Object.assign({}, j, {
+        id: j.id.slice(0, 40), text: str(j.text, 600), heading: str(j.heading, 60), sub: str(j.sub, 60), details: str(j.details, 4000),
+        level: [1, 2, 3].includes(j.level) ? j.level : 0,
+        mins: (typeof j.mins === 'number' && isFinite(j.mins) && j.mins > 0) ? Math.min(6000, Math.round(j.mins)) : null,
+        added: str(j.added, 10), mod: typeof j.mod === 'number' && isFinite(j.mod) ? j.mod : 0 }));
   } catch (_) { return []; }
 }
 function saveJobLog(arr) {
@@ -17558,7 +17568,13 @@ function _jlApplyReview() {
     _jlReview = null; _jlShut.clear();
     document.getElementById('joblog-modal').classList.remove('reviewing');
     _jlRender();
-    if (n) showUndoToast('Re-filed ' + n + ' line' + (n === 1 ? '' : 's'), () => { localStorage.setItem(JOB_LOG_KEY, before); saveJobLog(loadJobLog()); _jlRender(); });
+    if (n) showUndoToast('Re-filed ' + n + ' line' + (n === 1 ? '' : 's'), () => {
+      // put the old headings back, stamped as a fresh edit so sync carries the undo too
+      const old = new Map((JSON.parse(before || '[]') || []).map(j => [j && j.id, j]));
+      const cur = loadJobLog(), now = Date.now();
+      cur.forEach(j => { const o = old.get(j.id); if (o && (o.heading !== j.heading || o.sub !== j.sub)) { j.heading = o.heading || ''; j.sub = o.sub || ''; j.mod = now; } });
+      saveJobLog(cur); _jlRender();
+    });
     else showToast('Nothing changed');
     return;
   }
@@ -17747,28 +17763,33 @@ function mdsSuggest(text, ex, w, md) {
    taken out of where they are now (Unfiltered); `dropIds` are deleted.
    One change, one Undo. → { filed, dropped, undo } */
 function mdsApply(placements, dropIds) {
-  const moved = new Set(), dropped = new Set(dropIds || []);
+  const moved = new Set(), dropped = new Set((dropIds || []).filter(id => _mdIdOk(id)));
   let before = null, filed = 0, made = [];
+  const touched = new Set();
   mdEditData(data => {
-    before = JSON.stringify(data);
+    before = {};
+    MIND_DUMP_GROUPS.forEach(g => { before[g] = JSON.stringify(data[g] || []); });
     const take = id => {
+      if (!_mdIdOk(id)) return null;
       for (const g of MIND_DUMP_GROUPS) {
         const arr = Array.isArray(data[g]) ? data[g] : [];
         const i = arr.findIndex(it => it && it.id === id);
-        if (i !== -1) return arr.splice(i, 1)[0];
+        if (i !== -1) { touched.add(g); return arr.splice(i, 1)[0]; }
       }
       return null;
     };
     dropped.forEach(id => take(id));
     placements.forEach(p => {
       if (p.inPlace) {                     // same spot, only the wording changed
-        for (const g of MIND_DUMP_GROUPS) { const it = (data[g] || []).find(x => x && x.id === p.id); if (it) { it.text = p.text; filed++; break; } }
+        if (!_mdIdOk(p.id)) return;
+        for (const g of MIND_DUMP_GROUPS) { const it = (data[g] || []).find(x => x && x.id === p.id); if (it) { it.text = p.text; touched.add(g); filed++; break; } }
         return;
       }
       let item = p.id ? take(p.id) : null;
       if (!item) item = { rate: null, text: p.text };
       if (p.text && p.text !== item.text) item.text = p.text;
       if (!Array.isArray(data[p.g])) data[p.g] = [];
+      touched.add(p.g);
       const arr = data[p.g];
       const h = String(p.h || '').trim();
       if (h && !arr.some(it => it && it.isHeading && String(it.text || '').trim().toLowerCase() === h.toLowerCase())) {
@@ -17781,7 +17802,9 @@ function mdsApply(placements, dropIds) {
     });
     if (!filed && !dropped.size) return false;
   });
-  const undo = before ? () => { mdEditData(data => { const b = JSON.parse(before); Object.keys(b).forEach(g => { data[g] = b[g]; }); }); } : null;
+  // Undo puts back only the sections this change touched, so anything else
+  // edited in the meantime is left alone
+  const undo = (before && touched.size) ? () => { mdEditData(data => { touched.forEach(g => { data[g] = JSON.parse(before[g]); }); }); } : null;
   return { filed, dropped: dropped.size, made, undo };
 }
 
@@ -17792,7 +17815,9 @@ let _mdsRows = [], _mdsScope = null;
    first. Everything starts as Keep; moving a misfiled item also teaches the
    suggestions for next time. */
 function openMdSort(scope) {
-  const md = mdIsPageOpen() ? readMindDumpFromDOM() : loadMindDump();
+  // save what is on the page first, so every item has its permanent id
+  if (mdIsPageOpen()) { try { autosaveAll(); } catch (_) {} }
+  const md = loadMindDump();
   _mdsScope = (scope && MDS_GROUPS.includes(scope.g)) ? { g: scope.g, h: String(scope.h || '').trim() } : null;
   let items = [];
   if (_mdsScope) {
@@ -17807,8 +17832,8 @@ function openMdSort(scope) {
     });
   } else items = (md.unfiltered || []).filter(it => it && !it.isHeading && String(it.text || '').trim() && !mdIsArchivedRate(it.rate));
   const where = _mdsScope ? MIND_DUMP_GROUP_LABELS[_mdsScope.g] + (_mdsScope.h ? ' \u203a ' + _mdsScope.h : '') : 'Unfiltered Ideas';
+  items = items.filter(it => _mdIdOk(it.id));        // never act on an item that cannot be found again
   if (!items.length) { showToast(where + ' has nothing to sort'); return; }
-  if (mdIsPageOpen()) { try { autosaveAll(); } catch (_) {} }
   const ex = mdsExamples(md), w = _jlWeigher(ex.map(e => e.t).concat(items.map(i => i.text)));
   _mdsRows = items.map(it => {
     const s = mdsSuggest(it.text, _mdsScope ? ex.filter(e => e.id !== it.id) : ex, w, md);
@@ -29546,10 +29571,10 @@ function chkEdSecTitle(si, v) { if (_chkEdSections[si]) _chkEdSections[si].title
    Each section heading in the template editor has a ＋ Add button. It opens
    a small form aimed at that section (it can be switched to another): type
    one step per line, a line starting with "-" becomes a sub-step of the line
-   above. Under it are suggestions for that section, gathered from published
-   camping / RV / travel checklists (KOA, Good Sam, REI, Campendium, Camping
-   World, CleverHiker) and from the same-named section in your other
-   templates. Anything already on the list is left out; × hides a suggestion
+   above. Under it are suggestions for that section, from a built-in list of
+   common camping / RV / travel checklist items (written for the planner,
+   along the lines of the usual published RV and camping checklists) and from
+   the same-named section in your other templates. Anything already on the list is left out; × hides a suggestion
    for that section for good. Nothing is saved until "Save template".
    ══════════════════════════════════════════════════════════════════════ */
 const CHK_SUGG_HIDDEN_KEY = 'sb_chk_sugg_hidden';
@@ -29660,10 +29685,11 @@ function chkSuggestFor(si) {
    Type a name for a new checklist ("Clean bathroom", "Flying holiday",
    "Fall yard work") and the editor offers a ready-made list to start from:
    preview it, untick what you don't want, and use the rest. The lists were
-   compiled from published checklists (Molly Maid, Better Homes & Gardens,
-   Apartment Therapy, Qantas, American Express, Saily, U-Haul, Home Depot,
-   Camping World, KOA, The City of Calgary's seasonal yard and water guides,
-   Rain Bird and others). The ＋ Add suggestions also draw on them, section
+   written for the planner along the lines of common published checklists;
+   a few points follow specific sources (cleaning order from TaskRabbit's
+   bathroom guide, carry-on documents from American Express's travel
+   checklist, RV antifreeze steps from Nationwide, and spring/fall yard
+   items from The City of Calgary's water checklists). The ＋ Add suggestions also draw on them, section
    by section, once the list exists. Nothing is looked up online.
    ══════════════════════════════════════════════════════════════════════ */
 const _CHK_HOUSE_LEAVE = ['stop the mail and deliveries', 'set the thermostat', 'take out the garbage', 'empty the fridge of anything that will spoil', 'water the plants', 'unplug small appliances', 'set lights on timers', 'lock doors and windows', 'leave the itinerary with someone'];
@@ -29889,7 +29915,11 @@ function _chkUseStarter() {
   if (catEl && !catEl.value.trim()) catEl.value = st.group === 'Travel' ? 'Travel Prep' : st.group;
   _chkStarterSkip = _jlNorm(nameEl ? nameEl.value : '');
   chkCloseStarter(); chkEdRender(); chkEditCount(); chkStarterStrip();
-  showUndoToast('✓ Added ' + n + ' steps from “' + st.name + '”', () => { _chkEdSections = JSON.parse(before); chkEdRender(); chkEditCount(); });
+  const session = _chkEdSections;       // the undo applies only while this same template is open
+  showUndoToast('✓ Added ' + n + ' steps from “' + st.name + '”', () => {
+    if (_chkEdSections !== session) { showToast('⚠ That template is no longer open — nothing undone'); return; }
+    _chkEdSections = JSON.parse(before); chkEdRender(); chkEditCount();
+  });
 }
 
 let _chkAddSi = -1, _chkAddTimer = null;
@@ -29971,8 +30001,8 @@ function _chkAddRenderSugg() {
   const list = chkSuggestFor(_chkAddSi);
   const hiddenN = sec ? (_chkSuggHidden()[_chkSuggKey(sec.title)] || []).length : 0;
   const fromLib = list.some(s => s.from === 'library');
-  host.innerHTML = `<div class="ca-sugg-head"><strong>💡 Suggestions</strong><span>${list.length ? 'click to add · × to hide' + (fromLib ? ' · gold ones are from published checklists' : '') : ''}</span>${hiddenN ? `<button type="button" class="btn btn-outline btn-sm ca-showall">Show ${hiddenN} hidden</button>` : ''}</div>` +
-    (list.length ? '<div class="ca-chips">' + list.map(s => `<span class="ca-chip${s.from === 'library' ? '' : ' from'}" data-t="${escapeHtml(s.text)}" title="${s.from === 'library' ? 'From published checklists' : 'From your template “' + escapeHtml(s.from) + '”'}"><button type="button" class="ca-take">${escapeHtml(s.text)}</button><button type="button" class="ca-hide" aria-label="Hide this suggestion">×</button></span>`).join('') + '</div>'
+  host.innerHTML = `<div class="ca-sugg-head"><strong>💡 Suggestions</strong><span>${list.length ? 'click to add · × to hide' + (fromLib ? ' · gold ones are from the planner\u2019s built-in lists, blue ones from your other templates' : '') : ''}</span>${hiddenN ? `<button type="button" class="btn btn-outline btn-sm ca-showall">Show ${hiddenN} hidden</button>` : ''}</div>` +
+    (list.length ? '<div class="ca-chips">' + list.map(s => `<span class="ca-chip${s.from === 'library' ? '' : ' from'}" data-t="${escapeHtml(s.text)}" title="${s.from === 'library' ? 'From the planner\u2019s built-in lists' : 'From your template “' + escapeHtml(s.from) + '”'}"><button type="button" class="ca-take">${escapeHtml(s.text)}</button><button type="button" class="ca-hide" aria-label="Hide this suggestion">×</button></span>`).join('') + '</div>'
       : `<div class="ca-none">${sec && !(sec.title || '').trim() ? 'Name the section to get suggestions.' : 'No suggestions for this section — everything matching is already on the list.'}</div>`);
 }
 /* Lines in the box → steps; "-" lines become sub-steps of the step above. */
@@ -30661,7 +30691,7 @@ function renderInstallRow() {
    One constant, stamped into every page header at boot rather than written
    into four blocks of markup — so bumping it is a one-line change and the
    pages can never disagree about which version they are. */
-const APP_VERSION = 'v1.50';
+const APP_VERSION = 'v1.51';
 function stampAppVersion() {
   document.querySelectorAll('.header-actions').forEach(host => {
     let el = host.querySelector('.app-version');
