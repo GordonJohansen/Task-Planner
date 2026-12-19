@@ -2588,11 +2588,11 @@ textarea.sbf-input { resize: vertical; line-height: 1.45; }
       <button class="glance-btn" onclick="openChkLibrary()" style="margin-top:6px;background:var(--gold-dark);" title="Reusable checklists you can attach to any task">☑ Checklists</button>
       <button class="glance-btn" onclick="openTimeReport()" style="margin-top:6px;background:var(--accent-time);" title="See where your time goes — totals by category and subcategory">📊 Time report</button>
       <button class="glance-btn" onclick="openCompanion()" style="margin-top:6px;background:var(--navy);" title="Open the phone / tablet companion view">📱 Phone / Tablet view</button>
-      <button class="glance-btn" onclick="saveSyncToOneDrive()" style="margin-top:6px;background:var(--gold-grad);" title="Save your data to a file in OneDrive so your phone and tablet can load it">💾 Save data to OneDrive</button>
+      <button class="glance-btn" id="sb-manual-save" onclick="saveSyncToOneDrive()" style="margin-top:6px;background:var(--gold-grad);" title="Write all your data to a file by hand (only needed when Cloud Sync is off)">💾 Save data to OneDrive</button>
       <!-- The matching half of the pair. Save was here on its own, so
            changes made on the phone had no obvious way back in: Load
            existed only inside the phone/tablet view. -->
-      <button class="glance-btn" onclick="loadSyncFromOneDrive()" style="margin-top:6px;background:var(--navy);" title="Load sentrybox-sync.json back in — use this after making changes on your phone">📥 Load data from file</button>
+      <button class="glance-btn" id="sb-manual-load" onclick="loadSyncFromOneDrive()" style="margin-top:6px;background:var(--navy);" title="Load a data file by hand (only needed when Cloud Sync is off)">📥 Load data from file</button>
       <div id="sb-xfer-state" class="sb-xfer-state" title="The state of this device compared with the last file transfer."></div>
     </div>
 
@@ -3557,7 +3557,7 @@ textarea.sbf-input { resize: vertical; line-height: 1.45; }
       <button class="btn btn-outline btn-sm" type="button" onclick="closeSetupModal(); openChkLibrary()">Manage templates</button>
     </div>
     <div class="setup-locations-bar" style="border-top:none; padding-top:0;">
-      <span class="setup-loc-hint">📲 Phone app — the planner on your phone, synced through OneDrive
+      <span class="setup-loc-hint">📲 Phone app — a QR code that opens the planner on your phone
         <br><span id="phone-app-state" style="font-size:11.5px;"></span></span>
       <button class="btn btn-outline btn-sm" type="button" onclick="openPhoneSetup(false)">Show the QR code</button>
     </div>
@@ -4715,7 +4715,7 @@ body.companion-locked { overflow: hidden; }
           </button>
           <button class="btn btn-outline" onclick="syncFinishSetup('connect')" style="justify-content:flex-start; text-align:left;">
             ⟳ <strong>Just connect</strong> &nbsp;— don't do anything yet, just start syncing
-            <div style="font-size:11px; color:var(--muted); margin-top:2px; margin-left:22px;">Choose this if the file is brand new, or already matches this computer (you've just written it with 💾 Save data to OneDrive). Anything that differs is combined at the first save, and you're asked about it.</div>
+            <div style="font-size:11px; color:var(--muted); margin-top:2px; margin-left:22px;">Choose this if the file is brand new, or another device already syncs with it. Anything that differs is combined at the first save, and you're asked about it.</div>
           </button>
         </div>
       </div>
@@ -24339,6 +24339,9 @@ async function idbGet(key) {
 /* ── FOLDER HANDLE (File System Access API) ── */
 let cachedDirHandle = null;
 const FS_API_AVAILABLE = 'showDirectoryPicker' in window;
+/* v1.52: Cloud Sync needs only a file kept hold of. Chrome on Android (132+)
+   can do that with the open picker even where it has no folder picker. */
+const SYNC_FS_OK = FS_API_AVAILABLE || ('showOpenFilePicker' in window);
 
 async function getDirHandle(verifyPermission = true) {
   if (!FS_API_AVAILABLE) return null;
@@ -24578,7 +24581,7 @@ function xferChangedSince() {
 function renderXferStatus() {
   let st;
   try { st = xferStatus(); } catch (_) { return; }
-  ['pk-xfer-state', 'sb-xfer-state'].forEach(id => {
+  ['sb-xfer-state'].forEach(id => {     // v1.52: the phone's bar says something else now
     const el = document.getElementById(id);
     if (!el) return;
     el.textContent = st.text;
@@ -25839,7 +25842,7 @@ async function getSyncFileHandle(verifyPermission = true) {
     if (!verifyPermission) return syncFileHandle;
     return (await syncFileHandle.queryPermission()) === 'granted' ? syncFileHandle : null;
   }
-  if (!FS_API_AVAILABLE) return null;
+  if (!SYNC_FS_OK) return null;
   if (!syncFileHandle) syncFileHandle = await idbGet('syncFile');
   if (!syncFileHandle) return null;
   if (verifyPermission) {
@@ -25854,6 +25857,13 @@ async function getSyncFileHandle(verifyPermission = true) {
 /* ── UI updates ── */
 function updateSyncStatusUI() {
   try { updateSyncChip(); } catch(_){}     // v1.12: the chip beside "Saved" in every header
+  // v1.52: with Cloud Sync on, moving data by hand is not needed — and a hand
+  // save into the sync file would write over it without combining.
+  try {
+    const on = !!_syncEnabled;
+    ['sb-manual-save', 'sb-manual-load', 'sb-xfer-state'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = on ? 'none' : ''; });
+    document.querySelectorAll('.cv-scan-btn, .cv-save-btn, .cv-hint').forEach(el => { el.style.display = on ? 'none' : ''; });
+  } catch (_) {}
   const row  = document.getElementById('sync-status-row');
   const btn  = document.getElementById('sync-pick-btn');
   const dot  = document.getElementById('sync-status-dot');
@@ -25900,6 +25910,9 @@ function setSyncStatus(state, msg) {
 
 /* ── Modal: setup flow ── */
 function openSyncPickerModal() {
+  // v1.52: on a phone the save picker offers only Downloads; the open picker
+  // reaches OneDrive, so the phone picks the existing file instead.
+  if (_sbPhoneLike() && window.showOpenFilePicker) { phoneSyncConnect(); return; }
   if (!FS_API_AVAILABLE) {
     alert('Cloud Sync requires a Chromium-based browser (Microsoft Edge, Brave, or Chrome). Your current browser doesn\u2019t support the File System Access API. Please open the planner in Edge or Brave to set up sync.');
     return;
@@ -25971,6 +25984,7 @@ async function syncDisconnect() {
   await idbSet('syncFile', null);
   setSyncStatus('idle');
   updateSyncStatusUI();
+  try { pocketRender(); } catch (_) {}
   showToast('☁ Cloud Sync disconnected');
 }
 
@@ -26144,7 +26158,7 @@ async function initCloudSync() {
   // v1.16: a phone (or any browser) set up for OneDrive through Microsoft
   // sign-in uses that instead of a file opened on the computer.
   const viaGraph = typeof graphConfigured === 'function' && graphConfigured();
-  if (!FS_API_AVAILABLE && !viaGraph) {
+  if (!SYNC_FS_OK && !viaGraph) {
     _syncEnabled = false;
     setSyncStatus('error', 'browser unsupported');
     return;
@@ -26162,6 +26176,7 @@ async function initCloudSync() {
   }
   syncFileHandle = handle;
   _syncEnabled = true;
+  if (!handle._graph) { try { _syncBootPerm = await handle.queryPermission({ mode: 'readwrite' }); } catch (_) { _syncBootPerm = 'unknown'; } }   // v1.52: for the phone's connection test
   try { _syncLastReadStamp = localStorage.getItem(SYNC_LAST_STAMP_KEY) || null; } catch (_) {}   // v1.13
   // v1.15: a device that is exactly as it was at its last sync can record the
   // per-piece fingerprints now, before anything is edited.
@@ -30691,7 +30706,7 @@ function renderInstallRow() {
    One constant, stamped into every page header at boot rather than written
    into four blocks of markup — so bumping it is a one-line change and the
    pages can never disagree about which version they are. */
-const APP_VERSION = 'v1.51';
+const APP_VERSION = 'v1.52';
 function stampAppVersion() {
   document.querySelectorAll('.header-actions').forEach(host => {
     let el = host.querySelector('.app-version');
@@ -31159,11 +31174,12 @@ function openCompanion(surface) {
       <div class="cv-foot">
         <button class="cv-scan-btn" onclick="loadSyncFromOneDrive()" title="Load the latest data from the sentrybox-sync.json file in your OneDrive">📥 Load latest data</button>
         <button class="cv-save-btn" onclick="saveSyncToOneDrive()" title="Save any changes you made here back to a data file">💾 Save my changes</button>
-        <div class="cv-hint">Loads <strong>sentrybox-sync.json</strong> from OneDrive. On the desktop, click <strong>💾 Save data to OneDrive</strong> first, then it syncs here.</div>
+        <div class="cv-hint">Only needed when Cloud Sync is off.</div>
       </div>`;
     document.body.appendChild(modal);
   }
   modal.classList.add('open');
+  try { updateSyncStatusUI(); } catch (_) {}
   document.body.classList.add('companion-active');
   document.body.classList.add('companion-locked');
   renderCompanionLauncher();
@@ -36435,12 +36451,12 @@ async function openPhoneSetup(editFirst) {
   if (editFirst || !_phoneUrlOk(c.url)) {
     const v = await sbForm({
       title: 'Phone app',
-      message: 'Two things from the one-time set-up (the guide "Planner on your phone" walks through both).',
+      message: 'The planner’s web address is all that is needed. The two sign-in boxes are for the old Microsoft sign-in and can stay empty.',
       fields: [
         { name: 'url', label: 'The planner’s web address (e.g. https://yourname.github.io/planner/)', type: 'text', value: c.url || '' },
-        { name: 'id', label: 'OneDrive sign-in ID — the Application (client) ID', type: 'text', value: c.clientId || '' },
+        { name: 'id', label: 'Old Microsoft sign-in ID (optional)', type: 'text', value: c.clientId || '' },
         { name: 't', label: 'Directory (tenant) ID — only if the app registration is for your organisation only', type: 'text', value: c.tenant && c.tenant !== 'common' ? c.tenant : '' },
-        { name: 'n', type: 'note', label: 'Without a sign-in ID the phone still installs the app; it just can’t reach OneDrive until you add one.' }
+        { name: 'n', type: 'note', label: 'The phone reaches OneDrive by itself: in the app, tap “Turn on automatic sync” and pick the sync file.' }
       ],
       submitLabel: 'Save and show the QR code',
       validate: x => {
@@ -36473,7 +36489,7 @@ function _phoneShowQr() {
       <ol style="text-align:left;font-size:14px;line-height:1.5;margin:6px 0 10px;padding-left:22px">
         <li>Point the phone’s camera at the code and open the link (in Chrome).</li>
         <li>Tap <b>Install</b> (or Chrome ⋮ → <b>Add to Home screen</b>).</li>
-        <li>In the app: <b>More → OneDrive → Sign in</b>, then pick the sync file.</li></ol>
+        <li>In the app: <b>🔗 Turn on automatic sync</b>, choose <b>OneDrive</b> in the list, and pick the file this computer’s Cloud Sync uses.</li></ol>
       <div id="phone-qr-note" style="font-size:12px;color:var(--muted);word-break:break-all"></div>
       <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
         <button class="btn btn-outline btn-sm" type="button" onclick="openPhoneSetup(true)">Change the details</button>
@@ -36482,14 +36498,15 @@ function _phoneShowQr() {
   }
   _qrRender(m.querySelector('#phone-qr-box'), link);
   const c = phoneAppCfg();
-  m.querySelector('#phone-qr-note').textContent = c.clientId ? 'Includes the OneDrive sign-in ID, so nothing needs typing on the phone.' : 'No OneDrive sign-in ID yet — the phone will install the app but can’t reach OneDrive until one is added.';
+  const fname = (typeof syncFileHandle !== 'undefined' && syncFileHandle && syncFileHandle.name && !syncFileHandle._graph) ? syncFileHandle.name : '';
+  m.querySelector('#phone-qr-note').textContent = fname ? 'This computer syncs with ' + fname + ' — pick that file on the phone.' : 'Turn on ☁️ Cloud Sync on this computer first; the phone connects to the same file.';
   m.classList.add('open');
 }
 function renderPhoneSetupRow() {
   const st = document.getElementById('phone-app-state');
   if (!st) return;
   const c = phoneAppCfg();
-  st.textContent = _phoneUrlOk(c.url) ? (c.url + (c.clientId ? ' · OneDrive sign-in set' : ' · no OneDrive sign-in ID yet')) : 'Not set up yet — see the guide “Planner on your phone”.';
+  st.textContent = _phoneUrlOk(c.url) ? c.url : 'Not set up yet — add the planner’s web address.';
 }
 
 /* ══════════════════════════════════════════════════════════════════════
@@ -36525,9 +36542,8 @@ function _pkEl() {
     <div class="pk-head"><div class="pk-headtext"><div class="pk-title" id="pk-title">Today</div><div class="pk-date" id="pk-date"></div></div>
       <button type="button" class="pk-sync" id="pk-sync" onclick="pocketSyncTap()"></button></div>
     <div class="pk-xfer" id="pk-xfer">
-      <button type="button" data-act="tload">📥 Load</button>
-      <button type="button" class="ghost" data-act="tsave">💾 Save</button>
-      <span class="pk-xfer-state" id="pk-xfer-state"></span>
+      <button type="button" data-act="aconnect">🔗 Turn on automatic sync</button>
+      <span class="pk-xfer-state" id="pk-xfer-state">Changes stay on this phone until it is connected to the OneDrive file.</span>
     </div>
     <div class="pk-main" id="pk-main"></div>
     <nav class="pk-nav" id="pk-nav">
@@ -36597,7 +36613,8 @@ function pocketRender() {
     new Date().toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })
     + (typeof APP_VERSION !== 'undefined' ? '  ·  ' + APP_VERSION : '');
   pocketRenderSync();
-  try { renderXferStatus(); } catch (_) {}
+  // v1.52: the bar only appears until automatic sync is on.
+  try { const xb = document.getElementById('pk-xfer'); if (xb) xb.style.display = (_syncEnabled || !window.showOpenFilePicker) ? 'none' : ''; } catch (_) {}
   const m = document.getElementById('pk-main');
   const keepFocus = document.activeElement && m.contains(document.activeElement) && document.activeElement.id;
   _pkSaveDrafts();
@@ -36842,6 +36859,9 @@ function _pkClick(e) {
   if (act === 'rename') { syncRenameDevice().then(() => pocketRender()); return; }
   if (act === 'install') { promptInstall(); return; }
   if (act === 'check') { pocketSyncTap(); return; }
+  if (act === 'aconnect') { phoneSyncConnect().catch(e => showToast('⚠ ' + ((e && e.message) || 'Could not connect'), 8000)); return; }
+  if (act === 'atest') { phoneSyncTest().catch(e => showToast('⚠ ' + ((e && e.message) || 'Test failed'), 8000)); return; }
+  if (act === 'aoff') { syncDisconnect().then(() => pocketRender()); return; }
   // Moving data by file — the route that needs no account.
   if (act === 'tload') { try { loadSyncFromOneDrive(); } catch (e) { showToast('Could not open the file picker'); } return; }
   if (act === 'tsave') { try { saveSyncToOneDrive(); } catch (e) { showToast('Could not save the file'); } return; }
@@ -37009,16 +37029,17 @@ function _pkMore() {
     ['mdb', '🧠', 'Mind Dump · Business'], ['mdp', '🏠', 'Mind Dump · Personal'], ['rem', '⏰', 'Reminders'], ['prom', '🤝', 'Promises'],
     ['top3', '📌', 'Top 3 post-it'], ['glance', '🔭', 'Week at a glance'], ['qtr', '📅', 'Quarterly plan'], ['full', '🖥️', 'Full planner']
   ].map(([v, ic, l]) => `<button class="pk-tile" data-act="open" data-v="${v}"><span class="ic">${ic}</span>${l}</button>`).join('') + '</div>';
+  // v1.52: automatic sync first; the old file transfer is a fallback with
+  // buttons only, and the Microsoft sign-in card shows only where it was set up.
+  h += _pkAutoSyncCard();
+  if (!_syncEnabled) h += _pkManualCard();
+  try { if (graphCfg().clientId) h += _pkOneDriveCard(); } catch (_) {}
   h += `<div class="pk-card"><h3>↻ App version</h3><div class="pk-info">
       This phone is running <b>${_pkEsc(APP_VERSION)}</b>.<br><br>
       The app keeps its own copy so it opens without a signal, so a new version can take
       a second opening to appear. This button throws that copy away and fetches the
       newest one. Nothing you have typed is affected.</div>
     <div class="pk-actions"><button class="pk-btn navy" data-act="update">Check for a new version</button></div></div>`;
-  h += _pkTransferCard();
-  h += _pkWhereCard();
-  setTimeout(() => { _pkFillFileCard().catch(() => {}); }, 0);
-  h += _pkOneDriveCard();
   // Install
   if (installSupported() && !isInstalled()) {
     h += `<div class="pk-card"><h3>Home screen</h3><div class="pk-info">${_installPrompt ? 'Put the planner on your home screen as an app — it opens straight here and works offline.' : 'To put the planner on your home screen: open Chrome’s ⋮ menu → <b>Add to Home screen</b> (or <b>Install app</b>).'}</div>
@@ -37028,11 +37049,10 @@ function _pkMore() {
     <div class="pk-actions"><button class="pk-btn" data-act="rename">Rename</button></div></div>`;
   return h;
 }
-/* Moving data by file is the route most people will use: no account, no
-   sign-in, nothing to set up, and it works the same on every phone. It sits
-   above the OneDrive card because automatic sync needs an app registration
-   that a personal Microsoft account cannot create without first setting up
-   an Azure directory. */
+/* v1.52: the cards below (_pkTransferCard, _pkWhereCard, _pkRouteCard) are
+   no longer shown — automatic sync replaced them, and "Moving data by file"
+   keeps the buttons as a fallback. The code stays until the new way has
+   proved itself on the phone. */
 /* Rendered empty, then filled once the file has been read back. */
 async function _pkFillFileCard() {
   const el = document.getElementById('pk-filewhere');
@@ -37167,6 +37187,194 @@ async function _pkDisconnect() {
   try { localStorage.removeItem(SYNC_STORAGE_KEY); } catch (_) {}
   setSyncStatus('idle');
   pocketRender();
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   v1.52 — PHONE AUTO-SYNC
+   Chrome on Android (132 and newer) can keep hold of a file the way the
+   computer does. The file is chosen ONCE, with the open picker — on Android
+   that one lists the OneDrive app, where the save picker offers only
+   Downloads — and from then on the phone uses the same Cloud Sync as the
+   computer: it reads the file before every write and combines piece by
+   piece, sends changes a couple of seconds after each save, and brings in
+   the latest when the app is opened or brought back.
+   Whether the OneDrive app lets Chrome write into the file, and whether
+   Chrome remembers the permission between openings, depends on the phone;
+   "Test the connection" checks both and says what it found.
+   ══════════════════════════════════════════════════════════════════════ */
+let _syncBootPerm = null;   // the file permission as the app opened: 'granted' means Chrome remembered it
+function _sbPhoneLike() {
+  try {
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')) return true;
+    return typeof pocketShouldOpen === 'function' && pocketShouldOpen();
+  } catch (_) { return false; }
+}
+/* Connected through a file this device holds (not the Microsoft sign-in). */
+function phoneSyncOn() {
+  return !!(typeof _syncEnabled !== 'undefined' && _syncEnabled && syncFileHandle && !syncFileHandle._graph);
+}
+/* "Dec 19, 10:07 a.m." — the locale already ends with a full stop, so callers
+   add none after it (_psEnd). */
+function _psEnd(t) { return /\.$/.test(t) ? t : t + '.'; }
+function _psWhen(t) {
+  if (!t) return '';
+  try { const d = new Date(t); if (isNaN(d)) return ''; return d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' }); }
+  catch (_) { return ''; }
+}
+async function phoneSyncConnect() {
+  if (!window.showOpenFilePicker) {
+    await sbChoice({ title: 'Chrome needs updating', message: 'Automatic sync needs Chrome 132 or newer. Update Chrome from the Play Store, then try again.',
+      buttons: [{ label: 'OK', value: 'ok', kind: 'primary' }], cancelValue: 'ok' });
+    return false;
+  }
+  let h = null;
+  try {
+    // No file-type filter: Android greys out a .json file that OneDrive
+    // reports under another type. The contents are checked instead.
+    const picked = await window.showOpenFilePicker({ id: 'sentrybox-sync', multiple: false });
+    h = picked && picked[0];
+  } catch (e) {
+    if (e && e.name === 'AbortError') return false;
+    showToast('⚠ Could not open the file picker: ' + ((e && (e.message || e.name)) || 'error'), 9000);
+    return false;
+  }
+  if (!h) return false;
+  let size = 0, peek = null, bad = '';
+  try {
+    const f = await h.getFile();
+    size = f.size;
+    if (size) peek = await _syncPeekFile(h);
+  } catch (e) { bad = 'It could not be read' + (e && e.name === 'SyntaxError' ? ' as planner data.' : ': ' + ((e && (e.message || e.name)) || 'error') + '.'); }
+  if (!bad && size && !(peek && (peek.updatedAt || peek.protected))) bad = 'It is not the planner’s sync file.';
+  if (bad) {
+    await sbChoice({ title: 'That file won’t do', message: (h.name || 'The file') + ' — ' + bad + '\n\nPick the file your computer’s Cloud Sync uses (its name shows under ☁️ Cloud Sync on the computer).',
+      buttons: [{ label: 'OK', value: 'ok', kind: 'primary' }], cancelValue: 'ok' });
+    return false;
+  }
+  let phoneChanged = true;
+  try { phoneChanged = !xferLast() || xferChangedSince(); } catch (_) {}
+  const from = peek ? [peek.updatedBy ? _syncDeviceLabel(peek.updatedBy) : '', _psWhen(peek.updatedAt)].filter(Boolean).join(', ') : '';
+  const pull = { label: 'Bring in what is in the file', value: 'pull', hint: 'This phone then matches the computer. What is on the phone now is kept in a snapshot first.' };
+  const merge = { label: 'Combine it with this phone', value: 'merge', hint: 'Keeps what either side added. If something was changed on both, you are asked once which to keep.' };
+  const buttons = !size
+    ? [{ label: 'Start the file from this phone', value: 'push', kind: 'primary', hint: 'The file is empty, so this phone’s data is written into it.' }]
+    : (phoneChanged ? [Object.assign(merge, { kind: 'primary' }), pull] : [Object.assign(pull, { kind: 'primary' }), merge]);
+  buttons.push({ label: 'Cancel', value: 'no', kind: 'plain' });
+  const choice = await sbChoice({
+    title: 'Connect to ' + (h.name || 'this file') + '?',
+    message: (size ? _psEnd('Last saved' + (from ? ' by ' + from : '')) : 'The file is empty.') +
+      (size && phoneChanged ? '\n\nThis phone has changes the file may not have, so combining is safest.' : ''),
+    buttons, cancelValue: 'no'
+  });
+  if (!choice || choice === 'no') return false;
+  // Asked on the button's tap: Chrome only offers the write permission then.
+  let perm = 'denied';
+  try { perm = await h.requestPermission({ mode: 'readwrite' }); } catch (e) { perm = (e && e.name) || 'error'; }
+  if (perm !== 'granted') {
+    await sbChoice({ title: 'Chrome did not allow writing', message: 'The planner can read ' + (h.name || 'the file') + ' but was not allowed to change it (' + perm + ').\n\nTry Connect again and tap Allow. If no question appears, this phone’s OneDrive app may not let other apps change its files — use “Moving data by file” below in the meantime.',
+      buttons: [{ label: 'OK', value: 'ok', kind: 'primary' }], cancelValue: 'ok' });
+    return false;
+  }
+  // A Microsoft sign-in connection on this phone is replaced by this one.
+  try { if (syncFileHandle && syncFileHandle._graph) { graphSignOut(); graphSaveCfg({ itemId: '', driveId: '', name: '', path: '' }); } } catch (_) {}
+  syncFileHandle = h;
+  try { await idbSet('syncFile', h); } catch (_) {}
+  // A new file: nothing is known about what it and this phone last agreed on.
+  // With no record, combining keeps everything from both sides (an old record
+  // could make it treat new items as deleted).
+  _syncLastReadStamp = null;
+  [SYNC_LAST_STAMP_KEY, SYNC_MD_BASE_KEY, SYNC_REST_SIG_KEY, SYNC_UNIT_BASE_KEY].forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+  _syncBootPerm = null;
+  _syncEnabled = true;
+  try { localStorage.setItem(SYNC_STORAGE_KEY, '1'); } catch (_) {}
+  setSyncStatus('connected');
+  if (choice === 'pull') await syncDownloadFromCloud(true);
+  else if (choice === 'push') await syncUploadToCloud(true);
+  else {
+    await syncUploadToCloud(false);          // reads the file first and combines
+    if (_syncStatus === 'connected') showToast('☁ Combined with ' + (h.name || 'the file'), 5000);
+  }
+  updateSyncStatusUI();
+  try { pocketRender(); } catch (_) {}
+  if (_syncStatus === 'error') {
+    showToast('⚠ Connected, but the first sync failed: ' + (_syncStatusMsg || 'error') + '. Tap “Test the connection”.', 10000);
+  } else if (_syncStatus !== 'conflict') {
+    setTimeout(() => showToast('✓ Automatic sync is on. Changes go to OneDrive by themselves.', 6000), 1200);
+  }
+  return true;
+}
+/* Checks each link in the chain on this phone and says what it found. The
+   write test puts back exactly what it read, inside the same queue as every
+   other write, so nothing in the file changes. */
+async function phoneSyncTest() {
+  const L = [];
+  const ok = (t) => L.push('✓ ' + t), warn = (t) => L.push('• ' + t), bad = (t) => L.push('✗ ' + t);
+  if (window.showOpenFilePicker) ok('Chrome can keep hold of a file.'); else bad('Chrome is too old to keep hold of a file — update it to 132 or newer.');
+  if (!phoneSyncOn()) { bad('Not connected to a file yet — tap Connect first.'); return _psReport(L); }
+  const h = syncFileHandle;
+  ok('Connected to ' + (h.name || 'the file') + '.');
+  let perm = 'unknown';
+  try { perm = await h.queryPermission({ mode: 'readwrite' }); if (perm !== 'granted') perm = await h.requestPermission({ mode: 'readwrite' }); } catch (e) { perm = (e && e.name) || 'error'; }
+  if (perm === 'granted') ok('Allowed to change the file.'); else { bad('Not allowed to change the file (' + perm + ').'); return _psReport(L); }
+  if (_syncBootPerm === 'granted') ok('Chrome remembered the permission when the app was last opened — nothing to tap.');
+  else if (_syncBootPerm === 'prompt') warn('When the app opens, Chrome asks again (one tap of Allow at the first touch). That is Chrome’s rule on this phone.');
+  else warn('Remembering the permission: not known yet. Close the app fully, open it again, and run this test once more.');
+  let text = null;
+  try {
+    const f = await h.getFile();
+    text = await f.text();
+    const pk = await _syncPeekFile(h);
+    ok(_psEnd('Read it: ' + f.size.toLocaleString() + ' bytes' + (pk && pk.updatedAt ? ', last saved by ' + _syncDeviceLabel(pk.updatedBy) + ' ' + _psWhen(pk.updatedAt) : '')));
+  } catch (e) { bad('Could not read it: ' + ((e && (e.message || e.name)) || 'error') + '.'); return _psReport(L); }
+  try {
+    const same = await _syncFileTurn(async () => {
+      const f0 = await h.getFile(); const t0 = await f0.text();
+      const w = await h.createWritable(); await w.write(t0); await w.close();
+      const t1 = await (await h.getFile()).text();
+      return t1 === t0;
+    });
+    if (same) ok('Wrote to it and read it back — writing works.');
+    else bad('Wrote to it, but read back something different. Tell Claude.');
+  } catch (e) { bad('Could not write to it: ' + ((e && (e.message || e.name)) || 'error') + '. This phone’s OneDrive app may not let other apps change its files.'); }
+  const lp = _syncLastPullAt ? _psWhen(_syncLastPullAt) : '', ls = _syncLastPushAt ? _psWhen(_syncLastPushAt) : '';
+  if (lp || ls) ok(_psEnd((ls ? 'Last sent ' + ls : '') + (ls && lp ? '; ' : '') + (lp ? 'last brought in ' + lp : '')));
+  warn('Last step, on the computer: within a minute it should say “Brought in the latest from ' + syncDeviceName() + '”. If it never does, OneDrive is not passing the file along from the phone.');
+  return _psReport(L);
+}
+async function _psReport(lines) {
+  const txt = lines.join('\n');
+  const r = await sbChoice({ title: 'Connection test', message: txt,
+    buttons: [{ label: 'Close', value: 'ok', kind: 'primary' }, { label: 'Copy the results', value: 'copy' }], cancelValue: 'ok' });
+  if (r === 'copy') { try { await navigator.clipboard.writeText('Planner ' + APP_VERSION + ' — connection test\n' + txt); showToast('✓ Copied'); } catch (_) { showToast('Could not copy'); } }
+}
+function _pkAutoSyncCard() {
+  let h = '<div class="pk-card gold"><h3>☁ Automatic sync</h3>';
+  if (!window.showOpenFilePicker) {
+    return h + '<div class="pk-info">This needs Chrome 132 or newer. Update Chrome from the Play Store, then come back here.</div></div>';
+  }
+  if (!phoneSyncOn()) {
+    return h + '<div class="pk-info">Choose the planner’s sync file in OneDrive once. After that this phone keeps itself in step with your computer by itself.<br><br>' +
+      '<b>1.</b> On the computer, Cloud Sync must be on — <b>☁️ Cloud Sync</b> in the sidebar shows the file’s name.<br>' +
+      '<b>2.</b> Tap <b>Connect</b>. In the list that opens, tap ☰ and choose <b>OneDrive</b>, then pick that same file.</div>' +
+      '<div class="pk-actions"><button class="pk-btn navy wide" data-act="aconnect">🔗 Connect to the OneDrive file</button></div></div>';
+  }
+  const st = _syncChipState();
+  const lp = _syncLastPullAt ? _psWhen(_syncLastPullAt) : '', ls = _syncLastPushAt ? _psWhen(_syncLastPushAt) : '';
+  h += '<div class="pk-info">Connected to <b>' + _pkEsc(syncFileHandle.name || 'the sync file') + '</b>.' +
+    (st ? '<br>' + _pkEsc(String(st.tip).replace(/\.\.\s/g, '. ').replace(/\s*Click for details\.?$/, '')) : '') +
+    (ls ? '<br>Last sent: ' + _pkEsc(ls) : '') + (lp ? '<br>Last brought in: ' + _pkEsc(lp) : '') +
+    (_syncOtherOpen ? '<br>Also open on ' + _pkEsc(_syncOtherOpen.name) + '.' : '') + '</div>' +
+    '<div class="pk-actions"><button class="pk-btn navy" data-act="check">Check now</button>' +
+    '<button class="pk-btn" data-act="atest">Test the connection</button>' +
+    '<button class="pk-btn" data-act="aoff">Disconnect</button></div></div>';
+  return h;
+}
+/* The old way, kept as a fallback: buttons only. */
+function _pkManualCard() {
+  return '<details class="pk-card"><summary style="padding:11px 14px;font:700 13px \'DM Sans\',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--navy,#29549B);cursor:pointer">↔ Moving data by file</summary>' +
+    '<div class="pk-info">Only needed if automatic sync will not work on this phone.</div>' +
+    '<div class="pk-actions"><button class="pk-btn navy" data-act="tload">📥 Load a file</button><button class="pk-btn" data-act="tsave">💾 Save a file</button></div>' +
+    '<div class="pk-actions"><button class="pk-btn" data-act="sendsmall">Send just my changes</button><button class="pk-btn" data-act="dlcopy">Download a copy</button><button class="pk-btn" data-act="diag">Copy diagnostics</button></div></details>';
 }
 
 /* ── Start-up on a phone ── */
