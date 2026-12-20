@@ -30725,7 +30725,7 @@ function renderInstallRow() {
    One constant, stamped into every page header at boot rather than written
    into four blocks of markup — so bumping it is a one-line change and the
    pages can never disagree about which version they are. */
-const APP_VERSION = 'v1.54';
+const APP_VERSION = 'v1.55';
 function stampAppVersion() {
   document.querySelectorAll('.header-actions').forEach(host => {
     let el = host.querySelector('.app-version');
@@ -37434,6 +37434,7 @@ const GH_SAVES_KEY = 'sb_gh_saves';        // saves since the history was last c
 const GH_SQUASH_AFTER = 80;
 const GH_BK_KEY = 'sb_gh_backup';          // { at, stamp, held } — the OneDrive backup copy, this computer
 const GH_DEBOUNCE_MS = 15000;
+const GH_PLANNER_URL = 'https://gordonjohansen.github.io/Task-Planner/';   // where the planner is hosted (GitHub Pages)
 function ghCfg() { try { const o = JSON.parse(localStorage.getItem(GH_CFG_KEY) || 'null'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (_) { return {}; } }
 function ghSaveCfg(patch) { const c = Object.assign(ghCfg(), patch || {}); try { (window._sbRawSetItem || ((a, b) => localStorage.setItem(a, b)))(GH_CFG_KEY, JSON.stringify(c)); } catch (_) {} return c; }
 function ghConfigured() { const c = ghCfg(); return !!(c.on && c.owner && c.repo && c.token); }
@@ -37715,7 +37716,9 @@ function ghSetupLink() {
   let url = '';
   try { const pc = phoneAppCfg(); if (_phoneUrlOk(pc.url)) { url = pc.url.trim(); if (!/\/$/.test(url) && !/\.html?$/i.test(url)) url += '/'; } } catch (_) {}
   if (!url && location.protocol === 'https:') url = location.origin + location.pathname;
-  if (!url) return '';
+  // v1.55: a computer that opens the planner from a file on disk still knows
+  // where the hosted copy lives, so no address needs typing in first.
+  if (!url) url = GH_PLANNER_URL;
   const b = _ghUtf8ToB64(JSON.stringify({ o: c.owner, r: c.repo, t: c.token })).replace(/\+/g, '-').replace(/\//g, '_');
   return url.replace(/#.*$/, '') + '#sbgh=' + b;
 }
@@ -37723,7 +37726,6 @@ function ghSetupLink() {
 async function ghShowPhoneQr() {
   if (!ghConfigured()) { showToast('Connect this computer to GitHub first.'); return; }
   const link = ghSetupLink();
-  if (!link) { showToast('Add the planner’s web address first: Setup → Phone app.', 8000); return; }
   const host = document.createElement('div');
   host.className = 'modal-overlay open'; host.id = 'gh-qr-modal';
   host.innerHTML = '<div class="modal" style="max-width:420px;"><div class="modal-header"><h2 class="modal-title">📲 Set up the phone</h2><button class="modal-close" type="button">✕</button></div>' +
