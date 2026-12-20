@@ -37335,7 +37335,14 @@ async function phoneSyncTest() {
     });
     if (same) ok('Wrote to it and read it back — writing works.');
     else bad('Wrote to it, but read back something different. Tell Claude.');
-  } catch (e) { bad('Could not write to it: ' + ((e && (e.message || e.name)) || 'error') + '. This phone’s OneDrive app may not let other apps change its files.'); }
+  } catch (e) {
+    // Chrome on Android writes a copy and then copies it back into the file;
+    // the OneDrive app refuses that step with InvalidModificationError.
+    const why = String((e && (e.message || e.name)) || 'error').replace(/\.+$/, '');
+    bad('Could not write to it: ' + why + '. ' + (e && e.name === 'InvalidModificationError'
+      ? 'The app holding this file (OneDrive) does not accept changes from Chrome.'
+      : 'The app holding this file may not let other apps change it.'));
+  }
   const lp = _syncLastPullAt ? _psWhen(_syncLastPullAt) : '', ls = _syncLastPushAt ? _psWhen(_syncLastPushAt) : '';
   if (lp || ls) ok(_psEnd((ls ? 'Last sent ' + ls : '') + (ls && lp ? '; ' : '') + (lp ? 'last brought in ' + lp : '')));
   warn('Last step, on the computer: within a minute it should say “Brought in the latest from ' + syncDeviceName() + '”. If it never does, OneDrive is not passing the file along from the phone.');
