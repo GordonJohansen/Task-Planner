@@ -3557,6 +3557,10 @@ textarea.sbf-input { resize: vertical; line-height: 1.45; }
       <button class="btn btn-outline btn-sm" type="button" onclick="closeSetupModal(); openChkLibrary()">Manage templates</button>
     </div>
     <div class="setup-locations-bar" style="border-top:none; padding-top:0;">
+      <span class="setup-loc-hint">☁ GitHub sync — keeps this computer and your phone in step through a private GitHub repository</span>
+      <button class="btn btn-outline btn-sm" type="button" onclick="closeSetupModal(); ghOpenSettings()">GitHub sync…</button>
+    </div>
+    <div class="setup-locations-bar" style="border-top:none; padding-top:0;">
       <span class="setup-loc-hint">📲 Phone app — a QR code that opens the planner on your phone
         <br><span id="phone-app-state" style="font-size:11.5px;"></span></span>
       <button class="btn btn-outline btn-sm" type="button" onclick="openPhoneSetup(false)">Show the QR code</button>
@@ -30721,7 +30725,7 @@ function renderInstallRow() {
    One constant, stamped into every page header at boot rather than written
    into four blocks of markup — so bumping it is a one-line change and the
    pages can never disagree about which version they are. */
-const APP_VERSION = 'v1.53';
+const APP_VERSION = 'v1.54';
 function stampAppVersion() {
   document.querySelectorAll('.header-actions').forEach(host => {
     let el = host.querySelector('.app-version');
