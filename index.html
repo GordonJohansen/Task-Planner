@@ -3844,6 +3844,10 @@ textarea.sbf-input { resize: vertical; line-height: 1.45; }
     </div>
     <div class="nw-range" id="nw-range">New week</div>
     <div class="nw-prev-note" id="nw-prev-note"></div>
+    <div class="nw-from-row" id="nw-from-row" style="display:none;">
+      <span class="nw-skip-lab">Carry from</span>
+      <select id="nw-from" class="nw-skip-sel" onchange="nwSetFrom(this.value)" title="The week whose unfinished items are copied"></select>
+    </div>
     <div class="nw-carry-head">Carry forward these sections (remembered for next time):</div>
     <div class="nw-carry-list" id="nw-carry-list"></div>
     <!-- End-of-week tidy. Unfinished daily items normally just carry to the
@@ -3984,6 +3988,9 @@ textarea.sbf-input { resize: vertical; line-height: 1.45; }
   margin-bottom: 18px;
 }
 .nw-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.nw-toggle .nw-n { color: var(--muted); font-size: 12px; }
+.nw-toggle .nw-n.has { color: var(--navy); font-weight: 600; }
+.nw-from-row { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
 .nw-toggle input { width: 15px; height: 15px; accent-color: var(--navy); cursor: pointer; }
 .nw-btn-row { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 @media (max-width: 560px) { .nw-carry-list { grid-template-columns: 1fr; } }
@@ -26861,6 +26868,64 @@ function buildCarryForwardSeed(prevData, prefs, newStart, newEnd) {
 
 let _pendingNewWeek = null; // { startDate, endDate, prevKey }
 
+/* v1.58: how many unfinished items each section of the source week holds,
+   so the window shows what will carry before anything is created. */
+function _nwCounts(prevKey) {
+  const out = {};
+  if (!prevKey) return out;
+  const all = {}; CARRY_SECTIONS.forEach(x => { all[x.key] = true; });
+  const seed = buildCarryForwardSeed(loadWeekData(prevKey), all, '', '');
+  const n = a => (Array.isArray(a) ? a : []).filter(t => t && String(t.title || t.text || '').trim()).length;
+  const sub = o => n(o && o.subtasks);
+  out.priorities = (seed.priorities || []).reduce((t, p) => t + (String(p.title || '').trim() ? 1 : 0) + n(p.subtasks), 0);
+  out.quarterlyActions = (seed.quarterlyActions || []).reduce((t, p) => t + (String(p.title || '').trim() ? 1 : 0) + n(p.subtasks), 0);
+  out.calls = n(seed.callsAndEmails && seed.callsAndEmails.dtRows);
+  out.meetings = n(seed.meetingsAppointments && seed.meetingsAppointments.dtRows);
+  out.roadblocks = seed.roadblocks ? n(seed.roadblocks.slipped) + n(seed.roadblocks.timeSinks) : 0;
+  out.doingWhatsHard = sub(seed.doingWhatsHard) + (seed.doingWhatsHard && String(seed.doingWhatsHard.situation || '').trim() ? 1 : 0);
+  out.successFactor = sub(seed.successFactor) + (seed.successFactor && String(seed.successFactor.description || '').trim() ? 1 : 0);
+  out.cleanup = sub(seed.cleanupCompletions);
+  out.celebrate = sub(seed.celebrateLife);
+  out.financial = sub(seed.financialIntegrity);
+  out.deletions = sub(seed.deletions);
+  return out;
+}
+function _nwRenderToggles(prefs, prevKey) {
+  const list = document.getElementById('nw-carry-list');
+  if (!list) return;
+  // keep what is ticked on screen when only the source week changes
+  const live = {}; list.querySelectorAll('.nw-carry-check').forEach(cb => { live[cb.dataset.key] = cb.checked; });
+  const c = _nwCounts(prevKey);
+  list.innerHTML = CARRY_SECTIONS.map(x => {
+    const on = (x.key in live) ? live[x.key] : prefs[x.key];
+    const k = c[x.key] || 0;
+    return `<label class="nw-toggle">
+      <input type="checkbox" class="nw-carry-check" data-key="${x.key}" ${on ? 'checked' : ''}>
+      <span>${x.label} <span class="nw-n${k ? ' has' : ''}">${prevKey ? (k ? '(' + k + ')' : '(none open)') : ''}</span></span>
+    </label>`;
+  }).join('');
+}
+/* The weeks that can be carried from: those before `beforeKey`, newest first. */
+function _nwFillFrom(prevKey, beforeKey) {
+  const row = document.getElementById('nw-from-row'), sel = document.getElementById('nw-from');
+  if (!row || !sel) return;
+  const weeks = getIndex().filter(k => !beforeKey || k < beforeKey).sort().reverse().slice(0, 10);
+  if (prevKey && !weeks.includes(prevKey)) weeks.unshift(prevKey);
+  if (weeks.length < 2) { row.style.display = 'none'; return; }
+  row.style.display = 'flex';
+  sel.innerHTML = weeks.map(k => `<option value="${escapeHtml(k)}"${k === prevKey ? ' selected' : ''}>${escapeHtml(weekRangeLabel(k))}${weekNameFor(k) ? ' (' + escapeHtml(weekDateRange(k)) + ')' : ''}</option>`).join('');
+}
+function nwSetFrom(key) {
+  const info = _pendingNewWeek;
+  if (!info || !isDateKeyStr(key)) return;
+  info.prevKey = key;
+  _nwRenderToggles(loadCarryPrefs(), key);
+  const has = localStorage.getItem(STORAGE_PREFIX + key) != null;
+  const note = document.getElementById('nw-prev-note');
+  if (note) note.textContent = (info.mode === 'pull' ? 'Pulls unfinished items from ' : 'Carry forward copies unfinished items from ') + weekRangeLabel(key) + '.';
+  const btn = document.getElementById('nw-carry-btn'); if (btn) btn.disabled = !has;
+}
+
 function openNewWeekModal(startDate, endDate, prevKey) {
   // baseStart/baseEnd are what "next week" means; the skip control shifts
   // from these so changing it repeatedly doesn't compound.
@@ -26870,13 +26935,10 @@ function openNewWeekModal(startDate, endDate, prevKey) {
   _resetNewWeekModalButtons();  // ensure creation-mode buttons (in case pull mode ran before)
   const prefs = loadCarryPrefs();
   const hasPrev = !!prevKey && localStorage.getItem(STORAGE_PREFIX + prevKey) != null;
-  const toggles = CARRY_SECTIONS.map(s => `
-    <label class="nw-toggle">
-      <input type="checkbox" class="nw-carry-check" data-key="${s.key}" ${prefs[s.key] ? 'checked' : ''}>
-      <span>${s.label}</span>
-    </label>`).join('');
   const rangeLabel = (typeof weekRangeLabel === 'function' && prevKey) ? weekRangeLabel(prevKey) : 'the previous week';
-  document.getElementById('nw-carry-list').innerHTML = toggles;
+  document.getElementById('nw-carry-list').innerHTML = '';
+  _nwRenderToggles(prefs, hasPrev ? prevKey : null);
+  _nwFillFrom(prevKey, startDate);
   nwSetSkip(1);   // paints the range line and clears any previous hint
   try { _nwPrepTidy(); } catch(_){}
   document.getElementById('nw-prev-note').textContent = hasPrev
@@ -26932,26 +26994,65 @@ function _nwPrepTidy() {
     txt.textContent = 'Also file ' + items.length + ' unfinished daily item' +
       (items.length === 1 ? '' : 's') + ' into the Mind Dump';
   }
-  sel.innerHTML = (Array.isArray(MIND_DUMP_GROUPS) ? MIND_DUMP_GROUPS : [])
+  // v1.58: sorted item by item, business or personal, unless one section is chosen
+  sel.innerHTML = '<option value="__auto">🧭 Sort each one (business / personal)</option>' +
+    (Array.isArray(MIND_DUMP_GROUPS) ? MIND_DUMP_GROUPS : [])
     .filter(g => g !== 'dailyTop3')
-    .map(g => `<option value="${escapeHtml(g)}">${escapeHtml(MIND_DUMP_GROUP_LABELS[g] || g)}</option>`)
+    .map(g => `<option value="${escapeHtml(g)}">All into ${escapeHtml(MIND_DUMP_GROUP_LABELS[g] || g)}</option>`)
     .join('');
+  sel.value = '__auto';
   row.title = items.slice(0, 6).join('\n') + (items.length > 6 ? '\n…' : '');
 }
-/* Run the tidy if it was ticked. Files each unfinished daily item into the
-   chosen section and clears them from the daily list, so they don't also
-   carry into the new week. */
+/* Run the tidy if it was ticked. Files each unfinished daily item and clears
+   them from the daily list, so they don't also carry into the new week.
+   v1.58 "Sort each one": every item goes where the Mind Dump's own
+   suggestions put it (section and sub-heading, business or personal). One
+   the suggestions are unsure of goes to Unfiltered Ideas for 🧭 Sort all; one
+   already in the Mind Dump word for word is not filed twice. A list of where
+   everything went follows, with Undo. */
+let _nwTidyReport = null;
 function _nwRunTidy() {
+  _nwTidyReport = null;
   const chk = document.getElementById('nw-tidy-check');
   const sel = document.getElementById('nw-tidy-group');
   if (!chk || !chk.checked) return 0;
   const group = sel ? sel.value : '';
-  if (!group || !Array.isArray(MIND_DUMP_GROUPS) || MIND_DUMP_GROUPS.indexOf(group) === -1 || group === 'dailyTop3') return 0;
+  const auto = group === '__auto';
+  if (!auto && (!group || !Array.isArray(MIND_DUMP_GROUPS) || MIND_DUMP_GROUPS.indexOf(group) === -1 || group === 'dailyTop3')) return 0;
   const items = _nwUnfinishedDaily();
   if (!items.length) return 0;
   let filed = 0;
-  items.forEach(txt => { try { insertItemIntoGroup(group, txt, ''); filed++; } catch(_){} });
-  if (filed) {
+  const dailyBefore = (() => { try { return JSON.stringify(loadMindDump().dailyTop3 || []); } catch (_) { return null; } })();
+  if (auto) {
+    try {
+      if (mdIsPageOpen()) { try { autosaveAll(); } catch (_) {} }
+      const md = loadMindDump();
+      const ex = mdsExamples(md), w = _jlWeigher(ex.map(e => e.t).concat(items));
+      const placements = [], lines = [], seen = new Set();
+      let dupes = 0, unsure = 0;
+      items.forEach(t => {
+        const key = _jlNorm(t);
+        if (seen.has(key)) { dupes++; return; }
+        seen.add(key);
+        const sg = mdsSuggest(t, ex, w, md);
+        if (sg.dup && sg.dup.exact) { dupes++; lines.push('= ' + t + '  (already in ' + (MIND_DUMP_GROUP_LABELS[sg.dup.e.g] || sg.dup.e.g) + ')'); return; }
+        const g = sg.sure ? sg.g : 'unfiltered';
+        const h = sg.sure ? (sg.h || '') : '';
+        if (!sg.sure) unsure++;
+        placements.push({ text: t, g, h });
+        const like = (sg.dup && !sg.dup.exact) ? '  (much like one in ' + (MIND_DUMP_GROUP_LABELS[sg.dup.e.g] || sg.dup.e.g) + ')' : '';
+        lines.push('• ' + t + '  →  ' + (MIND_DUMP_GROUP_LABELS[g] || g) + (h ? ' › ' + h : '') + (sg.sure ? '' : '  (to sort)') + like);
+      });
+      const r = placements.length ? mdsApply(placements, []) : { filed: 0, undo: null };
+      filed = r.filed || 0;
+      _nwTidyReport = { lines, dupes, unsure, undo: r.undo, dailyBefore };
+      if (filed || dupes) filed = filed || 0;
+      if (!filed && !dupes) return 0;
+    } catch (e) { console.warn('Sorting the daily items failed:', e); return 0; }
+  } else {
+    items.forEach(txt => { try { insertItemIntoGroup(group, txt, ''); filed++; } catch(_){} });
+  }
+  if (filed || (_nwTidyReport && _nwTidyReport.dupes)) {
     try {
       const md = loadMindDump();
       const list = Array.isArray(md.dailyTop3) ? md.dailyTop3 : [];
@@ -26967,6 +27068,26 @@ function _nwRunTidy() {
     } catch(_){}
   }
   return filed;
+}
+/* After the new week is up: where each item went, to check, with Undo. */
+function _nwShowTidyReport() {
+  const rep = _nwTidyReport; _nwTidyReport = null;
+  if (!rep || !rep.lines.length) return;
+  setTimeout(async () => {
+    const v = await sbChoice({
+      title: 'Daily items filed in the Mind Dump',
+      message: rep.lines.join('\n') + (rep.unsure ? '\n\n“To sort” ones are in Unfiltered Ideas — 🧭 Sort all there suggests a place for each.' : ''),
+      buttons: [{ label: 'Looks right', value: 'ok', kind: 'primary' },
+                { label: 'Open the Mind Dump', value: 'open' },
+                ...(rep.undo ? [{ label: 'Undo the filing', value: 'undo', kind: 'danger', hint: 'Puts the items back in the daily list.' }] : [])],
+      cancelValue: 'ok'
+    });
+    if (v === 'undo') {
+      try { rep.undo(); } catch (_) {}
+      try { if (rep.dailyBefore) { mdEditData(d => { d.dailyTop3 = JSON.parse(rep.dailyBefore); }); refreshAllDaily3Views(); } } catch (_) {}
+      showToast('↶ Put back in the daily list');
+    } else if (v === 'open') { try { openMindDump(); } catch (_) {} }
+  }, 900);
 }
 
 function nwSetSkip(weeksAhead) {
@@ -27026,6 +27147,7 @@ function confirmNewWeekBlank() {
   const stuckN = hardSeedNewWeek(info.startDate, info.endDate);     // v1.13
   loadWeek(info.startDate, true);
   showToast('✓ New blank week created' + (stuckN ? ' — ' + stuckN + ' stuck item' + (stuckN === 1 ? '' : 's') + ' entered under Doing What’s Hard' : ''), stuckN ? 6000 : undefined);
+  _nwShowTidyReport();
   _maybeReviewOverduePromises();
 }
 function confirmNewWeekCarry() {
@@ -27042,8 +27164,15 @@ function confirmNewWeekCarry() {
   saveWeekData(info.startDate, seed);
   const stuckNC = hardSeedNewWeek(info.startDate, info.endDate);    // v1.13
   loadWeek(info.startDate, true);
-  const onSections = CARRY_SECTIONS.filter(s => prefs[s.key]).length;
-  showToast(`✓ New week created — carried from ${onSections} section${onSections === 1 ? '' : 's'}` + (stuckNC ? ` · ${stuckNC} stuck item${stuckNC === 1 ? '' : 's'} entered under Doing What’s Hard` : ''), stuckNC ? 6000 : undefined);
+  // v1.58: say what actually came across, section by section
+  const cnt = _nwCounts(info.prevKey);
+  const on = CARRY_SECTIONS.filter(s => prefs[s.key]);
+  const total = on.reduce((t, s) => t + (cnt[s.key] || 0), 0);
+  const empty = on.filter(s => !cnt[s.key]).map(s => s.label);
+  showToast(`✓ New week created — ${total} unfinished item${total === 1 ? '' : 's'} carried from ${weekRangeLabel(info.prevKey)}` +
+    (empty.length ? ` (nothing open in ${empty.join(', ')})` : '') +
+    (stuckNC ? ` · ${stuckNC} stuck item${stuckNC === 1 ? '' : 's'} entered under Doing What’s Hard` : ''), 7000);
+  _nwShowTidyReport();
   _maybeReviewOverduePromises();
 }
 
@@ -27076,11 +27205,6 @@ function openPullForwardModal() {
 
   const prefs = loadCarryPrefs();
   const hasPrev = !!prevKey && localStorage.getItem(STORAGE_PREFIX + prevKey) != null;
-  const toggles = CARRY_SECTIONS.map(s => `
-    <label class="nw-toggle">
-      <input type="checkbox" class="nw-carry-check" data-key="${s.key}" ${prefs[s.key] ? 'checked' : ''}>
-      <span>${s.label}</span>
-    </label>`).join('');
   const rangeLabel = (typeof weekRangeLabel === 'function' && prevKey) ? weekRangeLabel(prevKey) : 'the previous week';
 
   document.getElementById('nw-title').textContent = '⤵ Pull Forward Unfinished';
@@ -27089,7 +27213,9 @@ function openPullForwardModal() {
     'Completed items are skipped, and anything you already have here is left untouched (no duplicates).';
   document.getElementById('nw-range').textContent =
     `Into this week${(typeof weekRangeLabel === 'function') ? ': ' + weekRangeLabel(currentWeekKey) : ''}`;
-  document.getElementById('nw-carry-list').innerHTML = toggles;
+  document.getElementById('nw-carry-list').innerHTML = '';
+  _nwRenderToggles(prefs, hasPrev ? prevKey : null);
+  _nwFillFrom(prevKey, currentWeekKey);
   document.getElementById('nw-prev-note').textContent = hasPrev
     ? `Pulls unfinished items from ${rangeLabel} (as they stand right now).`
     : 'No earlier week found to pull from.';
@@ -27232,7 +27358,13 @@ function createNewWeek() {
       ],
       cancelValue: 'cancel'
     }).then(v => {
-      if (v === 'save') saveCurrentWeek();
+      if (v === 'save') {
+        // v1.58: stored at once — the carry-forward reads it a moment later.
+        // (saveCurrentWeek can stop to ask how to save, which let the new
+        // week be built from the week as it was before the save.)
+        try { saveWeekData(currentWeekKey, gatherForm()); markClean(); } catch (e) { console.warn('Saving the week failed:', e); }
+        try { if (getSavePref()) saveCurrentWeek(); } catch (_) {}
+      }
       else if (v !== 'discard') return;
       _createNewWeekGo();
     });
@@ -30712,7 +30844,7 @@ function renderInstallRow() {
    One constant, stamped into every page header at boot rather than written
    into four blocks of markup — so bumping it is a one-line change and the
    pages can never disagree about which version they are. */
-const APP_VERSION = 'v1.57';
+const APP_VERSION = 'v1.58';
 function stampAppVersion() {
   document.querySelectorAll('.header-actions').forEach(host => {
     let el = host.querySelector('.app-version');
